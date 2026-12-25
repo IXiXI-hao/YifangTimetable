@@ -60,7 +60,7 @@ class BackupViewModel @Inject constructor(
                         isExporting = false,
                         exportResult = result,
                         suggestedFileName = backupRepository.suggestFileName(),
-                        message = "导出成功：${result.fileName}（${result.byteCount} 字节）",
+                        message = "导出成功：${result.fileName}",
                     )
                 }
             } catch (error: Exception) {
@@ -161,7 +161,7 @@ class BackupViewModel @Inject constructor(
         val scheduleText = if (reminderScheduleOk) "提醒已重新调度" else "提醒调度将稍后重试"
         return "导入完成：新增课程 ${result.coursesAdded} 门，覆盖 ${result.coursesOverwritten} 门，" +
             "跳过 ${result.coursesSkipped} 门；学期 ${result.semestersProcessed} 个，作息方案 " +
-            "${result.profilesProcessed} 套，提醒任务 ${result.reminderTasksAdded} 条。$scheduleText，Today / Reminder / Payload 已按 Flow 刷新。"
+            "${result.profilesProcessed} 套，提醒任务 ${result.reminderTasksAdded} 条。$scheduleText，今日课程与提醒已更新。"
     }
 
     private fun BackupImportDraft.withResolution(

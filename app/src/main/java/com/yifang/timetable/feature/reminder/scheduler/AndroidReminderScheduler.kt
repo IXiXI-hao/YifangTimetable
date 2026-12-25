@@ -137,7 +137,7 @@ class AndroidReminderScheduler @Inject constructor(
     override suspend fun handleReminder(dispatch: ReminderDispatch) {
         when (dispatch.kind) {
             ReminderKind.TEST -> {
-                notificationBuilder.showTestReminder()
+                notificationBuilder.showTestAlarmReminder()
             }
 
             ReminderKind.HOMEWORK -> {

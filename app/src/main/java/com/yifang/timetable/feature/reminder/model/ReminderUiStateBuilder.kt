@@ -45,9 +45,9 @@ internal object ReminderUiStateBuilder {
             "当前学期：${semester.name} · 开学 ${EpochDayUtils.formatIsoDate(semester.startDateEpochDay)} · 共${semester.totalWeeks}周"
         }
         val schedulerMode = if (transient.exactAlarmAllowed) {
-            "调度模式：精确闹钟 + WorkManager 兜底"
+            "提醒方式：准点闹钟，系统延迟时由后台补检一次"
         } else {
-            "调度模式：setAndAllowWhileIdle 降级 + WorkManager 兜底"
+            "提醒可能延迟：未开启准点闹钟时，系统会在约 15 分钟内补检一次"
         }
 
         val homeworkGroups = tasks

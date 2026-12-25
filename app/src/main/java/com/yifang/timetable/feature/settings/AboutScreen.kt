@@ -67,7 +67,7 @@ fun AboutScreen(
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "版本 $versionName · 包名 com.yifang.timetable",
+                        "版本 $versionName",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -114,7 +114,7 @@ fun AboutScreen(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "当前应用包名为 com.yifang.timetable，所有新数据从当前应用自己的数据库起步。",
+                        "排障信息：当前应用包名 com.yifang.timetable，所有新数据从当前应用自己的数据库起步。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
                     )

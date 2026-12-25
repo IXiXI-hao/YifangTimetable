@@ -87,7 +87,7 @@ class PermissionChecker @Inject constructor(
         batteryOptimizationInfo().state == PermissionState.GRANTED
 
     /**
-     * Android 13+ 且尚未授予运行时通知权限时，优先发起 POST_NOTIFICATIONS 系统授权框。
+     * 新版本系统且尚未授予运行时通知权限时，优先发起系统通知授权框。
      */
     fun shouldRequestNotificationRuntimePermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -155,11 +155,11 @@ class PermissionChecker @Inject constructor(
             else -> "通知已关闭"
         }
         val detail = when {
-            granted -> "通知已开启，提醒到点可正常弹出。若收不到，请检查系统免打扰模式与通知渠道设置。"
+            granted -> "通知已开启，提醒可正常弹出；收不到请检查免打扰设置。"
             applicableRuntime && !runtimeGranted ->
-                "Android 13+ 需要授予 POST_NOTIFICATIONS 权限。点击「去设置」会先请求系统授权；若不再弹出授权框，会跳转到系统通知设置。"
+                "新版本系统需先允许通知权限，提醒才能弹出；点击下方按钮请求授权或前往系统通知设置。"
             else ->
-                "应用通知开关未开启，提醒无法在状态栏显示。点击「去设置」前往系统通知设置开启。"
+                "应用通知开关未开启，提醒无法在状态栏显示，点击下方按钮前往系统通知设置。"
         }
         return NotificationPermissionInfo(
             state = state,
@@ -182,7 +182,7 @@ class PermissionChecker @Inject constructor(
             return ExactAlarmPermissionInfo(
                 state = PermissionState.NOT_APPLICABLE,
                 statusText = "无需授权",
-                detail = "Android 12 以下系统无需精确闹钟授权，「一方课表」可直接使用精确闹钟。",
+                detail = "旧版本系统无需单独授权精确闹钟，「一方课表」可直接使用。",
                 applicable = false,
             )
         }
@@ -196,9 +196,9 @@ class PermissionChecker @Inject constructor(
             state = if (allowed) PermissionState.GRANTED else PermissionState.NOT_GRANTED,
             statusText = if (allowed) "已开启" else "未开启（已降级）",
             detail = if (allowed) {
-                "Android 12+ 精确闹钟已授权，作业提醒和课前提醒可由 AlarmManager 准点触发。"
+                "已授权，作业提醒和课前提醒可准点触发。"
             } else {
-                "Android 12+ 使用 SCHEDULE_EXACT_ALARM 让作业提醒和课前提醒准点触发；未授权时自动降级为 setAndAllowWhileIdle，并由 WorkManager 兜底，不会阻断创建提醒。点击「去设置」在系统页面允许「闹钟和提醒」。"
+                "未允许精确闹钟时，提醒可能延迟数分钟送达，不影响课程录入；点击下方按钮在系统页面允许「闹钟和提醒」。"
             },
             applicable = true,
         )
@@ -215,9 +215,9 @@ class PermissionChecker @Inject constructor(
             state = if (ignoring) PermissionState.GRANTED else PermissionState.NOT_GRANTED,
             statusText = if (ignoring) "已关闭优化（不受限制）" else "正在优化",
             detail = if (ignoring) {
-                "「一方课表」已不受电池优化限制；仍建议在厂商省电设置中允许后台运行。"
+                "系统省电可能延迟提醒，可在系统设置中将「一方课表」设为不优化。"
             } else {
-                "系统电池优化可能延迟后台和提醒触发。可在系统电池优化列表中将「一方课表」设为「不优化 / 不受限制」，不会阻断主流程。"
+                "系统电池优化可能延迟提醒；可在系统电池优化列表中将「一方课表」设为不受限制。"
             },
         )
     }
@@ -234,17 +234,17 @@ class PermissionChecker @Inject constructor(
 
     private fun autoStartGuidance(manufacturer: String): String = when (manufacturer.uppercase()) {
         "XIAOMI", "REDMI", "POCO" ->
-            "小米 / Redmi：系统设置 → 应用设置 → 授权管理 → 自启动管理，允许「一方课表」自启动，并将省电策略设为「无限制」。"
+            "小米 / Redmi：设置 → 应用设置 → 授权管理 → 自启动管理，允许「一方课表」自启动。"
         "HUAWEI", "HONOR" ->
-            "华为 / 荣耀：系统设置 → 应用 → 应用启动管理，关闭「一方课表」的自动管理，并允许自启动、关联启动和后台活动。"
+            "华为 / 荣耀：设置 → 应用 → 应用启动管理，允许「一方课表」自启动和后台活动。"
         "OPPO", "REALME", "ONEPLUS" ->
-            "OPPO / 一加 / realme：系统设置 → 电池 → 应用耗电管理，允许「一方课表」自启动和后台运行。"
+            "OPPO / 一加 / realme：设置 → 电池 → 应用耗电管理，允许「一方课表」后台运行。"
         "VIVO", "IQOO" ->
-            "vivo / iQOO：系统设置 → 电池 → 后台耗电管理，允许「一方课表」自启动和后台高耗电。"
+            "vivo / iQOO：设置 → 电池 → 后台耗电管理，允许「一方课表」后台运行。"
         "SAMSUNG" ->
-            "三星：系统设置 → 应用程序 → 一方课表 → 电池，设为「不受限制」。"
+            "三星：设置 → 应用程序 → 一方课表 → 电池，设为「不受限制」。"
         else ->
-            "不同厂商的省电与自启动策略不同，系统无法自动检测自启动状态：请前往系统设置 → 应用 → 一方课表 → 电池 / 自启动，允许后台运行并手动确认。"
+            "系统无法自动检测，请到系统设置中允许「一方课表」后台运行。"
     }
 
     private fun autoStartCandidates(): List<ComponentName> = when (Build.MANUFACTURER.uppercase()) {

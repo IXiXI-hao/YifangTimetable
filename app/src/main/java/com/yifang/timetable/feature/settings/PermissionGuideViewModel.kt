@@ -122,7 +122,7 @@ class PermissionGuideViewModel @Inject constructor(
         val posted = notificationBuilder.showTestReminder()
         updateMessage(
             if (posted) {
-                "测试通知已发送：通知栏标题为「一方课表」，正文含测试提醒文案"
+                "测试通知已发送：通知栏标题为「一方课表」，正文以「测试通知」开头"
             } else {
                 "测试通知未发送：请先开启通知权限，再点击「发送测试通知」"
             },
@@ -138,11 +138,11 @@ class PermissionGuideViewModel @Inject constructor(
                 val snapshot = permissionChecker.snapshot()
                 val message = when {
                     snapshot.notification.state != PermissionState.GRANTED ->
-                        "测试闹钟已安排，但通知权限未开启，到点不会显示通知；请先开启通知权限"
+                        "测试精确闹钟已安排，但通知权限未开启，到点不会显示通知；请先开启通知权限"
                     snapshot.exactAlarm.applicable && snapshot.exactAlarm.state == PermissionState.GRANTED ->
                         "测试精确闹钟已安排：约 5 秒后触发，通知标题为「一方课表」"
                     snapshot.exactAlarm.applicable ->
-                        "测试闹钟已安排：未获得精确闹钟权限，将以 setAndAllowWhileIdle 降级触发，可能延迟"
+                        "测试精确闹钟已安排：未获得精确闹钟权限，提醒可能延迟数分钟送达，不影响课程录入"
                     else ->
                         "测试精确闹钟已安排：约 5 秒后触发，通知标题为「一方课表」"
                 }

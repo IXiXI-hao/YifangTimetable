@@ -29,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
@@ -61,6 +60,8 @@ import com.yifang.timetable.feature.imports.components.CourseEditorDialog
 import com.yifang.timetable.feature.imports.model.ImportEvent
 import com.yifang.timetable.feature.imports.model.ImportStage
 import com.yifang.timetable.feature.imports.model.ImportUiState
+import com.yifang.timetable.ui.theme.WarningContainer
+import com.yifang.timetable.ui.theme.WarningContent
 
 @Composable
 fun ImportScreen(
@@ -556,8 +557,8 @@ private fun PreviewContent(
                     state.isSaving -> null
                     courses.isEmpty() -> null
                     activeCount == 0 -> "当前重复课程全部选择跳过，本次没有可写入的课程"
-                    warnings.isNotEmpty() -> "逐条修正全部警告后才允许写入 Room"
-                    skippedCount > 0 -> "已跳过 $skippedCount 门重复课程，其余 $activeCount 门将写入 Room"
+                    warnings.isNotEmpty() -> "修正全部警告后才能写入课表"
+                    skippedCount > 0 -> "已跳过 $skippedCount 门重复课程，其余 $activeCount 门将写入课表"
                     else -> null
                 }
                 if (footerNote != null) {
@@ -629,13 +630,13 @@ private fun CoursePreviewCard(
                 if (duplicate != null) {
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        color = WarningContainer,
                     ) {
                         Text(
                             text = "已存在",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            color = WarningContent,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         )
                     }
@@ -668,35 +669,22 @@ private fun CoursePreviewCard(
                         .fillMaxWidth()
                         .padding(top = 10.dp),
                     shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
+                    color = WarningContainer.copy(alpha = 0.5f),
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = course.resolution != DuplicateResolution.SKIP,
-                                onCheckedChange = { checked ->
-                                    onResolutionChange(
-                                        if (checked) {
-                                            DuplicateResolution.OVERWRITE
-                                        } else {
-                                            DuplicateResolution.SKIP
-                                        },
-                                    )
-                                },
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "课表中已存在相同课程",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = WarningContent,
                             )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "课表中已存在相同课程",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                Text(
-                                    text = "原记录：教师 ${duplicate.existingTeacher ?: "未填写"} · 教室 ${duplicate.existingLocation ?: "未填写"}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
+                            Text(
+                                text = "原记录：教师 ${duplicate.existingTeacher ?: "未填写"} · 教室 ${duplicate.existingLocation ?: "未填写"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
                         }
                         Row(
                             modifier = Modifier.padding(start = 4.dp, top = 2.dp),

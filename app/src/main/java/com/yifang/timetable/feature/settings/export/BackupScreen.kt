@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -31,8 +29,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,9 +44,12 @@ import com.yifang.timetable.data.model.DuplicateResolution
 import com.yifang.timetable.feature.settings.export.model.BACKUP_MIME_TYPE
 import com.yifang.timetable.feature.settings.export.model.BackupCoursePreview
 import com.yifang.timetable.feature.settings.export.model.BackupEvent
+import com.yifang.timetable.feature.settings.export.model.BackupExportResult
 import com.yifang.timetable.feature.settings.export.model.BackupImportPreview
 import com.yifang.timetable.feature.settings.export.model.BackupImportResult
 import com.yifang.timetable.feature.settings.export.model.BackupUiState
+import com.yifang.timetable.ui.theme.WarningContainer
+import com.yifang.timetable.ui.theme.WarningContent
 
 @Composable
 fun BackupScreen(
@@ -72,9 +78,6 @@ fun BackupScreen(
             onDismiss = { viewModel.onEvent(BackupEvent.PreviewDismissed) },
             onResolutionChange = { courseId, resolution ->
                 viewModel.onEvent(BackupEvent.ResolutionChanged(courseId, resolution))
-            },
-            onDuplicateCheckedChange = { courseId, checked ->
-                viewModel.onEvent(BackupEvent.DuplicateCheckedChanged(courseId, checked))
             },
             onConfirm = { viewModel.onEvent(BackupEvent.ConfirmImportClicked) },
             onErrorDismiss = { viewModel.onEvent(BackupEvent.ErrorDismissed) },
@@ -111,17 +114,12 @@ private fun BackupSourceContent(
         item {
             BackupHeader(
                 title = "数据备份",
-                subtitle = "课表 JSON 导出 / 导入（全量业务数据）",
+                subtitle = "课表 JSON 导出 / 导入（全部数据）",
                 onBack = onBack,
             )
         }
         item {
-            InfoBanner(
-                title = "从旧包升级？旧数据不会自动迁移",
-                body = "旧包 com.example.yifangtimetable 与当前「一方课表」使用独立数据库。升级后请先在旧版导出 JSON 备份，再回到本页选择该 JSON 导入；若旧版没有导出入口，则需要在当前应用重新录入或重新导入课表。",
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            )
+            OldPackageBanner()
         }
         if (state.message != null) {
             item {
@@ -156,7 +154,7 @@ private fun BackupSourceContent(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("导出全部数据", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "会导出 7 张业务表：学期、作息方案、作息节次、课程、课程时间段、作业提醒、课前提醒。顶层带 schemaVersion=1 与 exportedAt。",
+                        "会导出学期、作息方案、节次时间、课程、时间段、作业提醒、课前提醒等全部数据。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -182,7 +180,7 @@ private fun BackupSourceContent(
                         }
                     }
                     Text(
-                        "点击后会打开系统文件保存器（SAF），由你选择保存位置。",
+                        "点击后在系统文件页面选择保存位置。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -191,23 +189,7 @@ private fun BackupSourceContent(
         }
         state.exportResult?.let { result ->
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("上次导出", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                        Text("文件：${result.fileName}", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "时间：${result.exportedAt} · ${result.byteCount} 字节",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Text("保存位置（URI）：", style = MaterialTheme.typography.labelMedium)
-                        SelectionContainer {
-                            Text(result.uri, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
+                ExportResultCard(result)
             }
         }
         item {
@@ -219,7 +201,7 @@ private fun BackupSourceContent(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("从 JSON 恢复", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "先校验 schemaVersion 与字段，再进入预览。预览不会直接写入数据库；重复课程默认「跳过」，确认后才会合并到 Room。",
+                        "先校验文件内容再进入预览；确认后才会写入课表。重复课程默认「跳过」。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -240,7 +222,7 @@ private fun BackupSourceContent(
                         }
                     }
                     Text(
-                        "文件选择器使用系统 SAF（OpenDocument，全部文件类型）；不会绕过系统直接读取外部存储。",
+                        "在系统文件页面选择备份文件，不会绕过系统直接读取外部存储。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -258,7 +240,6 @@ private fun BackupPreviewContent(
     state: BackupUiState,
     onDismiss: () -> Unit,
     onResolutionChange: (Long, DuplicateResolution) -> Unit,
-    onDuplicateCheckedChange: (Long, Boolean) -> Unit,
     onConfirm: () -> Unit,
     onErrorDismiss: () -> Unit,
 ) {
@@ -291,7 +272,7 @@ private fun BackupPreviewContent(
         item {
             InfoBanner(
                 title = "重复项处理",
-                body = "系统按「课程名 + 星期 + 起止节次 + 规范化周次」与现有课程比对。重复项默认不勾选（跳过），可逐条改为覆盖或保留两者；只有点击底部「确认导入」才会写入 Room。",
+                body = "系统按课程名、星期、起止节次与周次和现有课程比对。重复项默认「跳过」，可逐条改为覆盖或保留两者；确认后才会写入课表。",
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -311,9 +292,6 @@ private fun BackupPreviewContent(
                     onResolutionChange = { resolution ->
                         onResolutionChange(course.backupCourseId, resolution)
                     },
-                    onCheckedChange = { checked ->
-                        onDuplicateCheckedChange(course.backupCourseId, checked)
-                    },
                 )
             }
         }
@@ -330,7 +308,7 @@ private fun BackupPreviewContent(
                             strokeWidth = 2.dp,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("正在写入 Room…")
+                        Text("正在写入…")
                     } else {
                         Text(
                             "确认导入（课程 ${preview.selectedCourseCount}/${preview.counts.courses} 门）",
@@ -407,28 +385,15 @@ private fun SummaryStat(
 private fun BackupCourseCard(
     course: BackupCoursePreview,
     onResolutionChange: (DuplicateResolution) -> Unit,
-    onCheckedChange: (Boolean) -> Unit,
 ) {
     val duplicate = course.duplicate
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (duplicate != null) {
-                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.28f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (duplicate != null) {
-                    Checkbox(
-                        checked = course.resolution != DuplicateResolution.SKIP,
-                        onCheckedChange = onCheckedChange,
-                    )
-                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = course.name,
@@ -450,9 +415,14 @@ private fun BackupCourseCard(
                 StatusTag(
                     text = if (duplicate != null) "已存在" else "新增",
                     containerColor = if (duplicate != null) {
-                        MaterialTheme.colorScheme.error
+                        WarningContainer
                     } else {
                         MaterialTheme.colorScheme.primary
+                    },
+                    contentColor = if (duplicate != null) {
+                        WarningContent
+                    } else {
+                        MaterialTheme.colorScheme.onPrimary
                     },
                 )
             }
@@ -474,7 +444,7 @@ private fun BackupCourseCard(
                 Text(
                     "已存在：${duplicate.existingName}（$existingInfo）",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    color = WarningContent,
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -524,6 +494,7 @@ private fun ResolutionChip(
 private fun StatusTag(
     text: String,
     containerColor: androidx.compose.ui.graphics.Color,
+    contentColor: androidx.compose.ui.graphics.Color,
 ) {
     Surface(
         shape = RoundedCornerShape(50),
@@ -532,10 +503,102 @@ private fun StatusTag(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = contentColor,
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
         )
     }
+}
+
+@Composable
+private fun OldPackageBanner() {
+    var expanded by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "从旧包升级？旧数据不会自动迁移",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+                if (expanded) {
+                    Text(
+                        "旧包 com.example.yifangtimetable 与当前「一方课表」使用独立数据库。升级后请先在旧版导出 JSON 备份，再回到本页选择该 JSON 导入；若旧版没有导出入口，则需要在当前应用重新录入或重新导入课表。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "收起" else "查看")
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExportResultCard(result: BackupExportResult) {
+    val clipboard = LocalClipboardManager.current
+    var uriExpanded by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "上次导出 · ${formatSize(result.byteCount)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    result.exportedAt,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                )
+            }
+            Text(
+                result.fileName,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (uriExpanded) result.uri else "保存位置：点击展开查看",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { uriExpanded = !uriExpanded }) {
+                    Text(if (uriExpanded) "收起" else "展开")
+                }
+                TextButton(onClick = {
+                    runCatching { clipboard.setText(AnnotatedString(result.uri)) }
+                    copied = true
+                }) {
+                    Text(if (copied) "已复制" else "复制")
+                }
+            }
+        }
+    }
+}
+
+private fun formatSize(bytes: Int): String = when {
+    bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / 1024.0 / 1024)
+    bytes >= 1024 -> "%.1f KB".format(bytes / 1024.0)
+    else -> "$bytes 字节"
 }
 
 @Composable

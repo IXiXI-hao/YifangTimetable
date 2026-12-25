@@ -77,7 +77,13 @@ class ReminderNotificationBuilder @Inject constructor(
     fun showTestReminder(): Boolean = postNotification(
         notificationId = NOTIFICATION_TEST_ID,
         channelId = CHANNEL_HOMEWORK,
-        text = "测试提醒：通知链路正常，点按可返回一方课表",
+        text = "测试通知：消息推送正常，点按可返回一方课表",
+    )
+
+    fun showTestAlarmReminder(): Boolean = postNotification(
+        notificationId = NOTIFICATION_TEST_ALARM_ID,
+        channelId = CHANNEL_HOMEWORK,
+        text = "测试精确闹钟：准点提醒已触发，闹钟链路正常，点按可返回一方课表",
     )
 
     private fun postNotification(
@@ -123,6 +129,7 @@ class ReminderNotificationBuilder @Inject constructor(
         private const val NOTIFICATION_HOMEWORK_BASE = 100_000
         private const val NOTIFICATION_COURSE_BASE = 200_000
         private const val NOTIFICATION_TEST_ID = 300_001
+        private const val NOTIFICATION_TEST_ALARM_ID = 300_002
         private const val NOTIFICATION_ID_RANGE = 100_000L
         private const val REQUEST_CODE_CONTENT = 0
     }

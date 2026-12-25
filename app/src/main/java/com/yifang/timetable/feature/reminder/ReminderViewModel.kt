@@ -319,9 +319,9 @@ class ReminderViewModel @Inject constructor(
                         reminderScheduler.scheduleTestReminder(TEST_REMINDER_DELAY_MILLIS)
                         refreshSystemState()
                         val modeText = if (reminderScheduler.isExactAlarmAllowed()) {
-                            "精确闹钟"
+                            "准点闹钟"
                         } else {
-                            "setAndAllowWhileIdle 降级"
+                            "提醒可能延迟"
                         }
                         updateTransient {
                             it.copy(message = "测试提醒已安排，约 5 秒后弹出通知（$modeText）")

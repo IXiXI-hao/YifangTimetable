@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-「一方课表」是一款 Android 课程表与提醒应用，包名 `com.yifang.timetable`，当前完成 P1–P9：
+「一方课表」是一款 Android 课程表与提醒应用，包名 `com.yifang.timetable`，当前完成 P1–P10（v1.1.0）：
 
 - 课表导入：图片、Excel/CSV、手动录入，带预览校验与重复处理
 - 作息与学期：多套作息方案、单双周、自动/手动周次

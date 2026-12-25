@@ -236,9 +236,9 @@ class SettingsViewModel @Inject constructor(
                         profiles = updatedProfiles,
                         profileDraft = nextDraft,
                         message = if (enabled) {
-                            "已启用「${target.profile.name}」为 isActive 方案，Today 和 Reminder 会通过 Flow 自动刷新"
+                            "已将「${target.profile.name}」设为备用方案，今日课程与提醒已更新"
                         } else {
-                            "已停用「${target.profile.name}」的 isActive 兜底"
+                            "已取消「${target.profile.name}」的备用方案设置"
                         },
                         profileError = null,
                         periodDialog = null,
@@ -467,7 +467,7 @@ class SettingsViewModel @Inject constructor(
                         selectedProfileId = savedId,
                         periodDialog = null,
                         profileError = null,
-                        message = "作息方案已保存，Today 和 Reminder 会通过 Flow 自动刷新",
+                        message = "作息方案已保存，今日课程与提醒已更新",
                     )
                 }
             } catch (error: Exception) {
@@ -663,7 +663,7 @@ class SettingsViewModel @Inject constructor(
                             manualCurrentWeekText = manualWeek?.toString().orEmpty(),
                         ),
                         semesterError = null,
-                        message = "学期设置已保存，Today 和 Reminder 会通过 Flow 自动刷新",
+                        message = "学期设置已保存，今日课程与提醒已更新",
                     )
                 }
             } catch (error: Exception) {

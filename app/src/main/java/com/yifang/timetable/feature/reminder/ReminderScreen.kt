@@ -239,7 +239,7 @@ fun ReminderScreen(
 
                 item(key = "footer_note") {
                     Text(
-                        text = "通知统一以「一方课表」发送；AlarmManager 精确闹钟 + WorkManager 每 15 分钟兜底。触发日早于今天的作业提醒会标记「已过期」并跳过调度。",
+                        text = "通知统一以「一方课表」发送；系统延迟时会在约 15 分钟内补检一次。触发日早于今天的作业提醒会标记「已过期」并跳过提醒。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -414,7 +414,7 @@ private fun ExactAlarmBanner(
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
             Text(
-                text = "当前已自动降级为 setAndAllowWhileIdle，系统省电时可能延迟触发，创建提醒不会被阻断。请前往「设置 → 权限引导」处理。",
+                text = "未开启准点闹钟时，系统省电时可能延迟触发，创建提醒不会被阻断。请前往「设置 → 权限引导」处理。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )

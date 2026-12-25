@@ -152,11 +152,11 @@
 - 每个权限项的状态与说明均在 ViewModel/PermissionChecker 中生成，Composable 不直接调用系统权限检查 API；Composable 仅负责承载 `RequestPermission` launcher。
 - 自启动状态固定为「系统不支持自动检测」，按 `Build.MANUFACTURER` 给出小米/红米、华为/荣耀、OPPO/一加/realme、vivo/iQOO、三星等引导文案；模拟器（Google）等无厂商入口时回退应用详情页。
 
-### 23. 权限引导页测试入口行为（P7 已知限制）
+### 23. 权限引导页测试入口行为（P7 已知限制，v1.1.0 已拆分通知 ID）
 
-- 发送测试通知复用 `ReminderNotificationBuilder.showTestReminder()`，标题「一方课表」，正文「测试提醒：通知链路正常，点按可返回一方课表」；通知权限未开启时不会发送，并在页面给出提示。
-- 测试精确闹钟复用 P6 的 `ReminderScheduler.scheduleTestReminder(delayMillis = 5000)` 与请求码 `999999`；重复点击会替换同一个测试闹钟 / 测试通知，不会写入 `reminder_tasks` 或 `course_reminders`。
-- 测试精确闹钟在无精确闹钟权限时仍会安排，但会走 `setAndAllowWhileIdle` 降级并在页面文案中明确提示。
+- 发送测试通知使用 `ReminderNotificationBuilder.showTestReminder()`，通知 ID `300_001`，标题「一方课表」，正文以「测试通知」开头；通知权限未开启时不会发送，并在页面给出提示。
+- 测试精确闹钟使用 `ReminderNotificationBuilder.showTestAlarmReminder()`，通知 ID `300_002`（与测试通知不相等，互不覆盖），标题「一方课表」，正文以「测试精确闹钟」开头；闹钟链路复用 `ReminderScheduler.scheduleTestReminder(delayMillis = 5000)` 与请求码 `999999`，不会写入 `reminder_tasks` 或 `course_reminders`。
+- 两条测试通知共用作业提醒渠道（`homework_reminders`），本轮未新建通知渠道；测试精确闹钟在无精确闹钟权限时仍会安排，但提醒可能延迟数分钟送达，页面文案中明确提示。
 - 权限页复用 `androidx.compose.ui.platform.LocalLifecycleOwner`，与现有 ReminderScreen 一致，存在已弃用警告但不影响编译与运行。
 
 ### 24. P8 今日课程数据供给与 Wear Data Layer 限制
@@ -182,12 +182,27 @@
   - 旧包 `com.example.yifangtimetable` 不自动迁移，且旧包没有 JSON 导出入口；若旧包无导出功能，只能在新版重新录入或通过 CSV/手动导入重建课表（关于页与备份页已有说明）。
   - 导入预览只逐条展示课程重复项；学期/作息方案/提醒规则的冲突由合并规则自动处理，不逐项让用户确认；备份中 active 学期/作息标记会按备份恢复，可能改变当前生效方案。
   - 重复的作业/课前提醒会静默跳过，结果只汇总新增数量，不列出被跳过的提醒明细。
-  - 备份读取上限 10 MB，仅 UTF-8；无导入/导出进度条；导出成功展示完整 content URI 可能较长。
+  - 备份读取上限 10 MB，仅 UTF-8；无导入/导出进度条；导出结果默认折叠保存位置，可展开查看并一键复制。
   - 旧版本或未知 schemaVersion 会明确报错且不进入预览。
 - 后续优化方向：按需增加学期/作息/提醒冲突预览与开关、跳过明细列表、大文件分块进度；真实 Wear DataLayer 端到端验证仍沿用 #24 未闭合。
 
-### 27. P9 设置页收口与已知限制入口
+### 27. P9 设置页收口与已知限制入口（v1.1.0 已更新）
 
-- 设置页 6 个快速入口（通知管理、作息方案切换、学期设置、权限引导、课表 JSON 导出/导入、关于）与底部四 Tab 保持不变；作息方案卡片直接切换 `isActive`，Today/Reminder 通过已有 Flow 刷新。
-- 关于页展示「一方课表 / Yifang Timetable / 一方课表，你的课表与提醒中心 / 版本 1.0 / 包名」，「已知限制」页面列 6 条用户可懂说明：旧包不自动迁移、图片/Excel 真实解析待接入、早读/晚读/晚自习暂不承载课程、周视图重叠课程未分栏、作业提醒未绑定学期、每门课仅一条课前提醒；并补充多学期切换 UI 暂未开放。
-- 权限页测试精确闹钟文案已修正为与真实通知标题一致（标题统一「一方课表」）；测试通知与测试精确闹钟复用同一通知 ID，点击后者会覆盖测试通知。
+- 设置页 6 个快速入口（通知管理、作息方案切换、学期设置、权限引导、课表 JSON 导出/导入、关于）与底部四 Tab 保持不变；作息方案开关对应「备用方案」，今日课程与提醒在保存/切换后自动更新。
+- 关于页版本行只展示「版本 x.y.z」；当前包名弱化为「排障信息」小字，旧包升级说明中的旧包名保留用于排障。
+- v1.1.0 起测试通知与测试精确闹钟使用两个不同通知 ID，两条通知可并存，后者不再覆盖前者。
+
+### 28. P10 / v1.1.0 体验收口关键实现与限制
+
+- 测试通知（ID `300_001`）与测试精确闹钟（ID `300_002`）互不覆盖；两条共用作业提醒渠道，未新建渠道。
+- 备份结果卡片突出文件名、时间与大小；完整保存位置 URI 默认折叠为单行小字，提供「展开 / 收起」与「复制」按钮（Compose 剪贴板），不保存 URI 历史。
+- 重复项统一使用共享 amber 警示色（`WarningContainer = 0xFFFFE7C2`、`WarningContent = 0xFF8A5200`，见 `ui/theme/Color.kt`），备份预览与导入预览配色一致；不再使用报错红或成功绿表示重复。
+- 重复项去掉与三选项语义重叠的独立复选框，直接以「跳过 / 覆盖 / 保留两者」Chip 选择处理方式，默认「跳过」；ViewModel / Repository 合并逻辑与事件定义未改，`DuplicateCheckedChanged` 事件保留但 UI 不再调用。
+- 本轮仅做 UI 与文案收口：数据表结构、备份协议版本、提醒调度与权限判定逻辑均未改动；图片 / Excel 真实解析仍为 Mock，Wear OS 端到端验证沿用 #24 未闭合。
+
+### 29. 备份页「复制」按钮反馈态暂未自动复位（v1.1.0 遗留）
+
+- 现状：`BackupScreen.kt` 的 `ExportResultCard` 点击「复制」后按钮文案即时切换为「已复制」，剪贴板写入正常；但 1.5 秒后自动恢复为「复制」的定时复位在当前 Compose 版本（Kotlin 2.2.10 / Compose BOM 2026.02.01）下未能稳定接入。
+- 已尝试：卡片内 `LaunchedEffect(copied)+delay`、`rememberCoroutineScope+scope.launch`、`Handler.postDelayed`、抽取独立 `CopyButton` 透传 Boolean 参数、ViewModel `copyFeedback` StateFlow + 事件复位；任一卡片侧定时/协程结构加入后，本地反馈态的即时标签刷新即不生效（同卡「展开/收起」内部态刷新正常，边界疑似与该 LazyColumn item 内小卡片的状态 memoization 有关）。
+- 影响：用户看到「已复制」后会停留，不会自动变回「复制」；剪贴板复制功能本身不受影响。
+- 后续优化方向：将结果卡整体内联到 `BackupSourceContent`（与已验证可由 ViewModel 状态刷新标签的「导出 JSON」按钮同层），或定位该 Compose 版本在 LazyColumn item 抽取卡片内的状态跳转/跳过规则，再接回 1.5s 复位。

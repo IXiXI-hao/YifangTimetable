@@ -9,10 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -88,8 +88,8 @@ fun PermissionGuideScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 state.message?.let { message ->
                     item(key = "message") {
@@ -159,14 +159,6 @@ fun PermissionGuideScreen(
                         onTestExactAlarm = { onEvent(PermissionEvent.TestExactAlarmClicked) },
                     )
                 }
-
-                item(key = "footer") {
-                    Text(
-                        text = "应用：一方课表 · 包名：${snapshot.packageName} · Android API ${snapshot.sdkInt}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }
@@ -195,11 +187,6 @@ private fun PermissionGuideHeader(
                     text = "权限引导",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "一方课表 · ${state.snapshot?.packageName ?: "com.yifang.timetable"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             TextButton(onClick = onRefresh) {
@@ -253,8 +240,8 @@ private fun PermissionIntroCard() {
         ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
                 text = "提醒权限集中管理",
@@ -263,10 +250,7 @@ private fun PermissionIntroCard() {
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
             Text(
-                text = "• 通知权限：Android 13+ 请求 POST_NOTIFICATIONS，决定提醒能否弹出通知。\n" +
-                    "• 精确闹钟：Android 12+ 使用 SCHEDULE_EXACT_ALARM，让作业和课前提醒准点触发；未授权时自动降级并使用 WorkManager 兜底。\n" +
-                    "• 电池优化 / 自启动：厂商省电策略可能延迟提醒，可按页面引导手动放行。\n" +
-                    "• 所有权限仅做提醒与引导，不会阻断今日、课表、导入和设置主流程。",
+                text = "这些权限只影响提醒，不会阻断今日课程、课表、导入和设置；未开启时提醒可能延迟。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -290,8 +274,8 @@ private fun PermissionCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -309,20 +293,25 @@ private fun PermissionCard(
                     state = state,
                 )
             }
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = detail,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 OutlinedButton(
                     onClick = onGoSettings,
                     enabled = actionEnabled,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.heightIn(min = 36.dp),
                 ) {
-                    Text("去设置")
+                    Text("去设置", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -379,8 +368,8 @@ private fun PermissionTestCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = "测试提醒能力",
@@ -388,25 +377,33 @@ private fun PermissionTestCard(
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "测试通知立即发送一条通知；测试精确闹钟约 5 秒后触发。通知统一以「一方课表」署名，不会写入提醒列表。",
+                text = "测试通知立即发送一条；测试精确闹钟约 5 秒后触发，不会写入提醒列表。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(
-                onClick = onTestNotification,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("发送测试通知")
-            }
-            OutlinedButton(
-                onClick = onTestExactAlarm,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.isTestingExactAlarm,
-            ) {
-                Text(if (state.isTestingExactAlarm) "正在安排测试闹钟..." else "测试精确闹钟")
-            }
-            if (state.isTestingExactAlarm) {
-                Spacer(modifier = Modifier.height(2.dp))
+                Button(
+                    onClick = onTestNotification,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Text("发送测试通知", style = MaterialTheme.typography.bodyMedium)
+                }
+                OutlinedButton(
+                    onClick = onTestExactAlarm,
+                    modifier = Modifier.weight(1f),
+                    enabled = !state.isTestingExactAlarm,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        if (state.isTestingExactAlarm) "安排中…" else "测试精确闹钟",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
             state.message?.let { message ->
                 Surface(

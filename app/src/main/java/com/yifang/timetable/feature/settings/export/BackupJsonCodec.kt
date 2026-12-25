@@ -41,15 +41,15 @@ object BackupJsonCodec {
             ?: throw BackupValidationException("JSON 顶层必须是对象")
 
         val schemaElement = obj["schemaVersion"]
-            ?: throw BackupValidationException("字段校验失败：缺少 schemaVersion")
+            ?: throw BackupValidationException("备份文件缺少版本字段")
         val schemaPrimitive = schemaElement as? JsonPrimitive
         val schemaVersion = schemaPrimitive
             ?.takeUnless { it.isString }
             ?.intOrNull
-            ?: throw BackupValidationException("字段校验失败：schemaVersion 必须是整数")
+            ?: throw BackupValidationException("备份文件版本必须是整数")
         if (schemaVersion != BACKUP_SCHEMA_VERSION) {
             throw BackupValidationException(
-                "不支持的备份版本：schemaVersion=$schemaVersion，当前仅支持 $BACKUP_SCHEMA_VERSION",
+                "不支持的备份文件版本：当前仅支持 $BACKUP_SCHEMA_VERSION 版备份",
             )
         }
 

@@ -23,7 +23,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,7 +67,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        SettingsHeader(state = state, onEvent = onEvent)
+        SettingsHeader(state = state)
         if (state.isLoading) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -80,7 +79,7 @@ fun SettingsScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 state.message?.let { message ->
                     item(key = "message") {
@@ -92,6 +91,7 @@ fun SettingsScreen(
                 }
                 item(key = "settings-entries") {
                     SettingsQuickEntriesCard(
+                        selectedTab = state.selectedTab,
                         onOpenReminder = onOpenReminder,
                         onOpenSchedule = { onEvent(SettingsEvent.SelectTab(SettingsTab.SCHEDULE)) },
                         onOpenSemester = { onEvent(SettingsEvent.SelectTab(SettingsTab.SEMESTER)) },
@@ -123,12 +123,11 @@ fun SettingsScreen(
 @Composable
 private fun SettingsHeader(
     state: SettingsUiState,
-    onEvent: (SettingsEvent) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
     ) {
         Text(
             text = "设置",
@@ -141,21 +140,12 @@ private fun SettingsHeader(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SettingsTab.entries.forEach { tab ->
-                FilterChip(
-                    selected = state.selectedTab == tab,
-                    onClick = { onEvent(SettingsEvent.SelectTab(tab)) },
-                    label = { Text(tab.title) },
-                )
-            }
-        }
     }
 }
 
 @Composable
 private fun SettingsQuickEntriesCard(
+    selectedTab: SettingsTab,
     onOpenReminder: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenSemester: () -> Unit,
@@ -178,13 +168,15 @@ private fun SettingsQuickEntriesCard(
             SettingsEntryDivider()
             SettingsEntryRow(
                 title = "作息方案切换",
-                subtitle = "列出作息方案并切换 isActive；Today 与 Reminder 通过现有 Flow 自动刷新",
+                subtitle = "在多套作息方案间切换，今日课程与提醒自动更新",
+                active = selectedTab == SettingsTab.SCHEDULE,
                 onClick = onOpenSchedule,
             )
             SettingsEntryDivider()
             SettingsEntryRow(
                 title = "学期设置",
                 subtitle = "开学日期、总周数、当前周次与单双周",
+                active = selectedTab == SettingsTab.SEMESTER,
                 onClick = onOpenSemester,
             )
             SettingsEntryDivider()
@@ -196,13 +188,13 @@ private fun SettingsQuickEntriesCard(
             SettingsEntryDivider()
             SettingsEntryRow(
                 title = "课表 JSON 导出 / 导入",
-                subtitle = "全量导出 7 张业务表；导入先校验并预览，重复项逐条处理",
+                subtitle = "导出或恢复课表全部数据；导入前先预览，重复课程逐条处理",
                 onClick = onOpenBackup,
             )
             SettingsEntryDivider()
             SettingsEntryRow(
                 title = "关于",
-                subtitle = "版本号、slogan、已知限制与旧包升级说明",
+                subtitle = "版本信息、使用说明与旧版升级说明",
                 onClick = onOpenAbout,
             )
         }
@@ -214,6 +206,7 @@ private fun SettingsEntryRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    active: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -223,11 +216,20 @@ private fun SettingsEntryRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (active) {
+                    Tag(
+                        text = "当前显示",
+                        container = MaterialTheme.colorScheme.secondaryContainer,
+                        content = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            }
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -300,7 +302,7 @@ private fun LazyListScope.scheduleContent(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "点击卡片编辑；右侧开关直接切换 isActive，Room Flow 通知 Today / Reminder 刷新",
+                    text = "点击卡片编辑；右侧开关可将方案设为备用方案，今日课程与提醒会自动更新",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -394,7 +396,7 @@ private fun CurrentScheduleCard(state: SettingsUiState) {
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "没有命中生效日期且无 isActive 方案，请在下方设置。",
+                    text = "日期都未命中，也没有已设为备用的方案，请在下方设置。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
@@ -409,7 +411,7 @@ private fun CurrentScheduleCard(state: SettingsUiState) {
                     text = if (state.currentMatchedByDate) {
                         "按日期匹配：${current.effectiveRangeText}"
                     } else {
-                        "日期未匹配（${current.effectiveRangeText}），使用 isActive 兜底"
+                        "日期未匹配（${current.effectiveRangeText}），已使用备用方案"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -421,7 +423,7 @@ private fun CurrentScheduleCard(state: SettingsUiState) {
                 )
             }
             Text(
-                text = "选择规则：日期区间优先 → isActive 兜底，Today / Reminder 复用 CurrentScheduleResolver",
+                text = "生效规则：优先选择生效区间包含今天的方案；日期都未命中时使用备用方案。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
             )
@@ -475,7 +477,7 @@ private fun ProfileSummaryCard(
                         Tag(text = "当前生效", container = MaterialTheme.colorScheme.tertiaryContainer, content = MaterialTheme.colorScheme.onTertiaryContainer)
                     }
                     if (profile.isActive) {
-                        Tag(text = "isActive", container = MaterialTheme.colorScheme.secondaryContainer, content = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Tag(text = "备用", container = MaterialTheme.colorScheme.secondaryContainer, content = MaterialTheme.colorScheme.onSecondaryContainer)
                     }
                 }
             }
@@ -495,7 +497,7 @@ private fun ProfileSummaryCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "isActive 兜底",
+                        text = "设为备用方案",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
                     )
@@ -639,11 +641,11 @@ private fun ProfileEditorCard(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "激活方案（isActive）",
+                        text = "设为备用方案",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        text = "日期未命中任何方案时作为兜底；同月同期限可并存多套",
+                        text = "今天的日期不在任何方案生效区间时，优先使用本方案",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -706,7 +708,7 @@ private fun PeriodsCard(
                 Text(
                     text = "暂无节次数据",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -829,14 +831,14 @@ private fun ResolutionNoteCard() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = "当前生效方案判定（CurrentScheduleResolver）",
+                text = "方案生效规则",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "1. 先找生效区间包含今天的方案；同时命中时优先 isActive。\n" +
-                    "2. 日期全部未命中时，取 isActive=true 的方案兜底。\n" +
-                    "3. 都没有则返回空，由 Today / Reminder 按无生效作息处理。",
+                text = "1. 优先选择生效区间包含今天的方案；同时命中时优先备用方案。\n" +
+                    "2. 日期全部未命中时，使用已设为备用的方案。\n" +
+                    "3. 都没有则按无生效作息处理。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -872,7 +874,7 @@ private fun LazyListScope.semesterContent(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    text = "• 自动当前周次 = floor((今天 - 开学日期) / 7) + 1。\n" +
+                    text = "• 按开学日期自动推算当前周次。\n" +
                         "• 开学前显示「未开学」；超过总周数显示「学期已结束」。\n" +
                         "• 手动覆盖必须落在 1..总周数 内；覆盖后仍按奇偶输出单/双周。\n" +
                         "• 当前周次为奇数 → 单周，偶数 → 双周。",
@@ -941,7 +943,7 @@ private fun SemesterStatusCard(state: SettingsUiState) {
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
-                    text = "公式计算：floor((今天 - 开学日期) / 7) + 1 = 第 ${status.autoWeek} 周",
+                    text = "按开学日期推算：第 ${status.autoWeek} 周",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                 )
@@ -1045,7 +1047,7 @@ private fun SemesterEditorCard(
             }
 
             Text(
-                text = "单双周由当前周次奇偶决定：奇数 = 单周，偶数 = 双周。保存后 Today / Reminder 通过 Flow 刷新。",
+                text = "单双周由当前周次奇偶决定：奇数 = 单周，偶数 = 双周。保存后今日课程与提醒会自动更新。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
