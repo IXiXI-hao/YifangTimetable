@@ -42,6 +42,14 @@ sealed class Screen(
         const val SettingsBackupRoute: String = "settings/backup"
         const val SettingsAboutRoute: String = "settings/about"
         const val SettingsLimitationsRoute: String = "settings/about/limitations"
+        const val SettingsArchiveRoute: String = "settings/archive"
+        const val SettingsArchiveDetailRoute: String = "settings/archive/{semesterId}"
+        const val SettingsNewSemesterRoute: String = "settings/new-semester"
+
+        const val SettingsArchiveDetailRoutePrefix: String = "settings/archive/"
+
+        fun settingsArchiveDetailRoute(semesterId: Long): String =
+            "$SettingsArchiveDetailRoutePrefix$semesterId"
 
         val bottomTabs: List<Screen> = listOf(
             Today,

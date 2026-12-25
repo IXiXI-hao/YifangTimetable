@@ -50,9 +50,11 @@ data class ScheduleUiState(
     val profileName: String? = null,
     val totalWeeks: Int = 1,
     val currentWeek: Int? = null,
+    val isManualOverride: Boolean = false,
     val week: WeekViewState = WeekViewState(),
     val showGuide: Boolean = false,
     val hasAnyItem: Boolean = false,
+    val showImportEntry: Boolean = false,
     val editorDraft: ScheduleEditorDraft? = null,
     val confirmDeleteCourseId: Long? = null,
     val message: String? = null,
@@ -80,8 +82,6 @@ sealed interface ScheduleEvent {
     data object ConfirmDelete : ScheduleEvent
 
     data object GuideDismissed : ScheduleEvent
-
-    data object ImportClicked : ScheduleEvent
 
     data object MessageDismissed : ScheduleEvent
 }

@@ -221,3 +221,20 @@
 - v1.1 遗留清理：删除 `BackupEvent.DuplicateCheckedChanged` 及 `BackupViewModel` 对应处理器 / `updateResetResolution`（#28 中「事件保留但 UI 不再调用」的描述本轮已闭环）；权限引导页未授权状态由 error 红改为 amber 警示色，与重复项一致。
 - 编辑器写库修复（v1.2.0 复核 P0）：更新已有项时按 `editingSlotId` 定位原 `time_slots` 行做 REPLACE，不再恒以 id=0 插入导致重复时间段；`editingSlotId` 缺失时回退取该课程首条 slot，仍为空则跳过 slot 写入，不会误插重复行。
 - 未覆盖/后续：学期结束、未开学、无生效作息方案本轮仅给简洁占位卡，完整归档与提示在 v1.3.0；编辑器暂不支持一次为同一课程批量保存多个时间段；重叠课程仍按绝对定位覆盖（沿用 #11 分栏限制）。
+
+### 31. P12 / v1.3.0 学期归档、历往学期、新学期与启动页偏好（实现与限制）
+
+- Room 3→4：`semesters` 新增 `isArchived INTEGER NOT NULL DEFAULT 0`、`archivedAtEpochDay INTEGER`；`MIGRATION_3_4` 保留既有数据，旧学期缺省未归档。归档与 active 是两套标记：归档不代表停用，`isActive` 仍由生效学期解析维护。
+- 自动归档：`SemesterArchiveCoordinator`（Mutex 防重入、只更新 `isArchived=0` 的行、不覆盖首次归档日）在今日页/课表页监听 FINISHED 且非手动周次覆盖时触发；手动覆盖期间（IN_PROGRESS）不归档；已归档行不再写库。
+- 课表结束态：默认周 = 总周数（最后一周），可 ‹ 回看更早周，› 在最后一周禁用；`isCurrentWeek=false`、不高亮今天列、不显示「回到当前周」；TopBar 保留「＋ 添加」，结束横幅含导入课表 / 新学期设置 / 历往学期入口。横幅占位后首屏可能放不下第 12 节，允许纵向滚动。
+- 历往学期：设置页新增「历往学期」入口；列表按开学日期倒序，展示课程数 / 日程数（按 `isCustom` 区分）；详情页只读，复用整周网格（`readOnly` 不可点、无波纹），无添加 / 编辑 / 删除，作息方案取该学期 active 方案、缺省取最近一个。
+- 新学期：表单默认建议名（8–12 月 → 春季、1–7 月 → 秋季）、下一周周一、20 周；校验名称非空、日期可解析、周数 1–30。创建事务：旧 active 学期转归档、插入新 active 学期、复制最近旧方案的节次/课间/节数生成默认作息方案与节次，不建课程 / 日程 / 提醒规则；创建后 `rescheduleAll()` 并回课表 Tab。
+- 启动页偏好：`launch_prefs` DataStore 存 `launch_tab`（today / schedule，缺省 today），冷启动按偏好选择起始 Tab；读取期间显示背景空态，偏好只影响下次冷启动。
+- 全局按钮胶囊化：新增 `PillOutlinedButton / PillTonalButton / PillErrorOutlinedButton`（999dp 圆角、高 ≥36dp），feature 下业务 `TextButton` 全部替换；保存/确认用 tonal，取消/返回/次要描边，删除/移除 error 描边。
+- 备份兼容：`BackupSemester` 增加 `isArchived`（默认 false）、`archivedAtEpochDay`（可空）；旧备份缺省按未归档解析；`schemaVersion` 保持 1。
+- 未覆盖/限制：
+  - 历往学期只读取自该学期既有作息方案，不支持在归档页调整方案；
+  - 新建学期复制最近旧方案的外壳参数（节次/课间/节数），不复制课程与时间段；
+  - 旧作业提醒不跨学期迁移：新建学期后旧学期作业提醒按旧开学日期计算，过期即跳过，不自动迁移；
+  - 未开学：占位卡保留状态文案，空课表时补一句引导与「导入课表」主按钮（跳转现有导入页），仅对 NOT_STARTED 生效；无生效作息方案仍为纯占位卡；空课表引导卡仅在 ACTIVE 阶段出现；
+  - 备份「复制」反馈态自动复位仍挂 #29；重叠课程分栏限制沿用 #11。

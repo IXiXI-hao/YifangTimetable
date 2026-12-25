@@ -54,6 +54,8 @@ data class SettingsUiState(
     val todayEpochDay: Long = 0L,
     val todayText: String = "",
     val activeSemesterId: Long? = null,
+    val launchTab: com.yifang.timetable.data.preferences.LaunchTab =
+        com.yifang.timetable.data.preferences.LaunchTab.TODAY,
     val profiles: List<ScheduleProfileWithPeriods> = emptyList(),
     val selectedProfileId: Long? = null,
     val currentProfileId: Long? = null,

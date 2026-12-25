@@ -23,7 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -181,7 +181,7 @@ private fun PermissionGuideHeader(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onBack) {
+            PillOutlinedButton(onClick = onBack) {
                 Text("返回")
             }
             Column(modifier = Modifier.weight(1f)) {
@@ -191,7 +191,7 @@ private fun PermissionGuideHeader(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            TextButton(onClick = onRefresh) {
+            PillOutlinedButton(onClick = onRefresh) {
                 Text("刷新")
             }
         }
@@ -225,7 +225,7 @@ private fun MessageBanner(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            TextButton(onClick = onDismiss) {
+            PillOutlinedButton(onClick = onDismiss) {
                 Text("知道了")
             }
         }

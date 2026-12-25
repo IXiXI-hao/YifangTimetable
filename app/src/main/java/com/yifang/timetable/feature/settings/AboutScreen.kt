@@ -18,7 +18,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,7 +40,7 @@ fun AboutScreen(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton(
+                PillOutlinedButton(
                     onClick = onBack,
                     contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                 ) {
@@ -172,6 +172,10 @@ fun KnownLimitationsScreen(onBack: () -> Unit) {
             body = "作业提醒的触发日期按当前生效学期的开学日期推算；切换学期后，同一个作业提醒的日期也会跟着新开学日期变化。换学期后请检查一下作业提醒的日期。",
         ),
         KnownLimitItem(
+            title = "旧作业提醒不跨学期迁移",
+            body = "创建新学期后，旧学期的作业提醒仍按旧学期开学日期计算，过期后会被跳过，不会自动迁移到新学期；新学期需要的作业提醒请重新录入。",
+        ),
+        KnownLimitItem(
             title = "每门课仅一条课前提醒",
             body = "每门课目前只能保存一条课前提醒，也就是一个提前分钟数，不能同时设置「提前 30 分钟」和「提前 5 分钟」两条。需要多个提醒时，可以改成多条作业提醒。",
         ),
@@ -183,7 +187,7 @@ fun KnownLimitationsScreen(onBack: () -> Unit) {
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                TextButton(
+                PillOutlinedButton(
                     onClick = onBack,
                     contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
                 ) {
@@ -191,7 +195,7 @@ fun KnownLimitationsScreen(onBack: () -> Unit) {
                 }
                 Text("已知限制", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(
-                    "下面只列出日常使用中容易碰到的 6 件事，帮助你判断什么时候需要手动处理。",
+                    "下面只列出日常使用中容易碰到的 7 件事，帮助你判断什么时候需要手动处理。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

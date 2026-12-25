@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,7 +31,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillErrorOutlinedButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +59,7 @@ fun SettingsScreen(
     onOpenReminder: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onOpenArchive: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -98,6 +101,13 @@ fun SettingsScreen(
                         onOpenPermissionGuide = onOpenPermissionGuide,
                         onOpenBackup = onOpenBackup,
                         onOpenAbout = onOpenAbout,
+                        onOpenArchive = onOpenArchive,
+                    )
+                }
+                item(key = "launch-tab") {
+                    LaunchTabCard(
+                        launchTab = state.launchTab,
+                        onSelect = { onEvent(SettingsEvent.SelectLaunchTab(it)) },
                     )
                 }
                 when (state.selectedTab) {
@@ -152,6 +162,7 @@ private fun SettingsQuickEntriesCard(
     onOpenPermissionGuide: () -> Unit,
     onOpenBackup: () -> Unit,
     onOpenAbout: () -> Unit,
+    onOpenArchive: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -178,6 +189,12 @@ private fun SettingsQuickEntriesCard(
                 subtitle = "开学日期、总周数、当前周次与单双周",
                 active = selectedTab == SettingsTab.SEMESTER,
                 onClick = onOpenSemester,
+            )
+            SettingsEntryDivider()
+            SettingsEntryRow(
+                title = "历往学期",
+                subtitle = "查看已结束学期的课表与信息",
+                onClick = onOpenArchive,
             )
             SettingsEntryDivider()
             SettingsEntryRow(
@@ -254,6 +271,47 @@ private fun SettingsEntryDivider() {
 }
 
 @Composable
+private fun LaunchTabCard(
+    launchTab: com.yifang.timetable.data.preferences.LaunchTab,
+    onSelect: (com.yifang.timetable.data.preferences.LaunchTab) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                "启动页",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "下次打开 App 时先看到哪一页",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                FilterChip(
+                    selected = launchTab == com.yifang.timetable.data.preferences.LaunchTab.TODAY,
+                    onClick = { onSelect(com.yifang.timetable.data.preferences.LaunchTab.TODAY) },
+                    label = { Text("今日") },
+                )
+                FilterChip(
+                    selected = launchTab == com.yifang.timetable.data.preferences.LaunchTab.SCHEDULE,
+                    onClick = { onSelect(com.yifang.timetable.data.preferences.LaunchTab.SCHEDULE) },
+                    label = { Text("课表") },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun MessageBanner(
     message: String,
     onDismiss: () -> Unit,
@@ -274,7 +332,7 @@ private fun MessageBanner(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            TextButton(onClick = onDismiss) {
+            PillOutlinedButton(onClick = onDismiss) {
                 Text("知道了")
             }
         }
@@ -562,7 +620,7 @@ private fun ProfileEditorCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                TextButton(onClick = { onEvent(SettingsEvent.DeleteProfileClicked) }) {
+                PillErrorOutlinedButton(onClick = { onEvent(SettingsEvent.DeleteProfileClicked) }) {
                     Text(if (draft.isNew) "放弃" else "删除方案")
                 }
             }
@@ -811,7 +869,7 @@ private fun PeriodRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        TextButton(onClick = { onEdit(period.periodKey) }) {
+        PillOutlinedButton(onClick = { onEdit(period.periodKey) }) {
             Text("调整")
         }
     }

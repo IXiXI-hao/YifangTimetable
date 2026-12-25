@@ -50,4 +50,6 @@ sealed interface SettingsEvent {
     data object SaveSemesterClicked : SettingsEvent
 
     data object MessageDismissed : SettingsEvent
+
+    data class SelectLaunchTab(val tab: com.yifang.timetable.data.preferences.LaunchTab) : SettingsEvent
 }

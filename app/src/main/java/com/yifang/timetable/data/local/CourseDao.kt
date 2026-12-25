@@ -23,6 +23,15 @@ interface CourseDao {
 
     @Query(
         """
+        SELECT COUNT(*) FROM courses c
+        INNER JOIN schedule_profiles p ON c.profileId = p.id
+        WHERE p.semesterId = :semesterId AND c.isCustom = :isCustom
+        """,
+    )
+    suspend fun countBySemester(semesterId: Long, isCustom: Boolean): Int
+
+    @Query(
+        """
         SELECT courses.* FROM courses
         INNER JOIN time_slots ON time_slots.courseId = courses.id
         WHERE courses.profileId = :profileId

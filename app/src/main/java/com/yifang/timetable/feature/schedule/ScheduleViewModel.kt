@@ -14,6 +14,7 @@ import com.yifang.timetable.data.model.TimeSlot
 import com.yifang.timetable.data.model.WeekType
 import com.yifang.timetable.data.repository.CourseRepository
 import com.yifang.timetable.data.repository.ScheduleProfileRepository
+import com.yifang.timetable.data.repository.SemesterArchiveCoordinator
 import com.yifang.timetable.data.repository.SemesterRepository
 import com.yifang.timetable.data.repository.TimeSlotRepository
 import com.yifang.timetable.feature.reminder.scheduler.ReminderScheduler
@@ -66,6 +67,7 @@ class ScheduleViewModel @Inject constructor(
     private val editorRepository: ScheduleEditorRepository,
     private val reminderScheduler: ReminderScheduler,
     private val currentScheduleResolver: CurrentScheduleResolver,
+    private val archiveCoordinator: SemesterArchiveCoordinator,
 ) : ViewModel() {
     private val nowFlow = MutableStateFlow(NowSnapshot.now())
     private val selectedWeekOverrideFlow = MutableStateFlow<Int?>(null)
@@ -159,6 +161,12 @@ class ScheduleViewModel @Inject constructor(
         }
     }
 
+    fun ensureArchived() {
+        viewModelScope.launch {
+            archiveCoordinator.ensureArchived(nowFlow.value.epochDay)
+        }
+    }
+
     fun onEvent(event: ScheduleEvent) {
         when (event) {
             ScheduleEvent.PreviousWeek -> {
@@ -192,8 +200,6 @@ class ScheduleViewModel @Inject constructor(
             ScheduleEvent.ConfirmDelete -> confirmDelete()
 
             ScheduleEvent.GuideDismissed -> guideDismissedFlow.value = true
-
-            ScheduleEvent.ImportClicked -> Unit
 
             ScheduleEvent.MessageDismissed -> messageFlow.value = null
         }
@@ -300,19 +306,60 @@ class ScheduleViewModel @Inject constructor(
                 phaseDetail = status.detailText,
                 totalWeeks = semester.totalWeeks,
                 currentWeek = status.currentWeek,
+                showImportEntry = !snapshot.courses.isNotEmpty(),
                 editorDraft = editor,
                 confirmDeleteCourseId = confirmDelete,
                 message = message,
             )
         }
         if (status.phase == SemesterPhase.FINISHED) {
+            val finishedProfile = current?.profile
+            if (current == null || finishedProfile == null) {
+                return ScheduleUiState(
+                    isLoading = false,
+                    phase = TodayScreenPhase.FINISHED,
+                    phaseTitle = "本学期已经结束",
+                    phaseDetail = "当前没有可用的作息方案，请到「设置 → 作息方案」查看。",
+                    totalWeeks = semester.totalWeeks,
+                    currentWeek = status.currentWeek,
+                    editorDraft = editor,
+                    confirmDeleteCourseId = confirmDelete,
+                    message = message,
+                )
+            }
+            val regularPeriods = current.periods
+                .filter { it.category == SchedulePeriodCategory.REGULAR && it.periodNumber != null }
+                .sortedBy { it.periodNumber }
+            val periodByNumber = regularPeriods.associateBy { it.periodNumber!! }
+            val courseById = snapshot.courses.associateBy { it.id }
+            val finishedSelected = (selectedWeek ?: semester.totalWeeks).coerceIn(
+                1,
+                semester.totalWeeks,
+            )
+            val finishedWeek = TodayScheduleCalculator.buildWeekView(
+                semester = semester,
+                currentWeek = -1,
+                selectedWeek = finishedSelected,
+                now = now,
+                periodByNumber = periodByNumber,
+                regularPeriods = regularPeriods,
+                slots = snapshot.slots,
+                courseById = courseById,
+                ongoingIds = emptySet(),
+                nextId = null,
+            ).copy(isCurrentWeek = false, todayColumnDayOfWeek = null)
+            val finishedHasAnyItem = snapshot.courses.isNotEmpty()
             return ScheduleUiState(
                 isLoading = false,
                 phase = TodayScreenPhase.FINISHED,
-                phaseTitle = "学期已结束",
-                phaseDetail = status.detailText,
+                phaseTitle = "本学期已经结束",
+                phaseDetail = "可以好好休息啦；新学期设置可在「课表」页角落或「设置 → 历往学期」进入。",
                 totalWeeks = semester.totalWeeks,
                 currentWeek = status.currentWeek,
+                isManualOverride = status.isManualOverride,
+                week = finishedWeek,
+                showGuide = !guideDismissed && !finishedHasAnyItem,
+                hasAnyItem = finishedHasAnyItem,
                 editorDraft = editor,
                 confirmDeleteCourseId = confirmDelete,
                 message = message,
@@ -354,7 +401,7 @@ class ScheduleViewModel @Inject constructor(
             nextId = null,
         )
 
-        val hasAnyItem = snapshot.slots.isNotEmpty()
+        val hasAnyItem = snapshot.courses.isNotEmpty()
         val showGuide = !guideDismissed && !hasAnyItem
 
         return ScheduleUiState(
@@ -363,6 +410,7 @@ class ScheduleViewModel @Inject constructor(
             profileName = profile.name,
             totalWeeks = semester.totalWeeks,
             currentWeek = currentWeek,
+            isManualOverride = status.isManualOverride,
             week = week,
             showGuide = showGuide,
             hasAnyItem = hasAnyItem,

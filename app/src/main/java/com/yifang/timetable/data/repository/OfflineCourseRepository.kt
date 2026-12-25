@@ -17,6 +17,9 @@ class OfflineCourseRepository @Inject constructor(
     override suspend fun getById(id: Long): Course? =
         courseDao.getById(id)?.toDomain()
 
+    override suspend fun countBySemester(semesterId: Long, isCustom: Boolean): Int =
+        courseDao.countBySemester(semesterId, isCustom)
+
     override suspend fun save(course: Course): Long =
         courseDao.upsert(course.toEntity())
 

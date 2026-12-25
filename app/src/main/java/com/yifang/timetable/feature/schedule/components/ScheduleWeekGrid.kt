@@ -46,7 +46,8 @@ private val AxisWidth = 34.dp
 @Composable
 fun ScheduleWeekGrid(
     week: WeekViewState,
-    onBlockClick: (CourseDetail) -> Unit,
+    onBlockClick: (CourseDetail) -> Unit = {},
+    readOnly: Boolean = false,
 ) {
     if (week.periods.isEmpty()) {
         Box(
@@ -173,6 +174,7 @@ fun ScheduleWeekGrid(
                         columnWidth = columnWidth,
                         rowHeight = rowHeight,
                         onBlockClick = onBlockClick,
+                        readOnly = readOnly,
                     )
                 }
 
@@ -205,6 +207,7 @@ private fun ScheduleBlockView(
     columnWidth: Dp,
     rowHeight: Dp,
     onBlockClick: (CourseDetail) -> Unit,
+    readOnly: Boolean,
 ) {
     val detail = block.detail
     val span = (detail.endPeriod - detail.startPeriod + 1).coerceAtLeast(1)
@@ -243,7 +246,13 @@ private fun ScheduleBlockView(
                 Modifier
             },
         )
-        .clickable { onBlockClick(detail) }
+        .then(
+            if (readOnly) {
+                Modifier
+            } else {
+                Modifier.clickable { onBlockClick(detail) }
+            },
+        )
         .padding(horizontal = 2.dp, vertical = 3.dp)
 
     Box(modifier = blockModifier) {

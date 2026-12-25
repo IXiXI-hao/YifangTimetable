@@ -14,6 +14,7 @@ import com.yifang.timetable.data.model.ScheduleTimeCalculator
 import com.yifang.timetable.data.model.ScheduleTimeFormatter
 import com.yifang.timetable.data.model.Semester
 import com.yifang.timetable.data.model.SemesterCalculator
+import com.yifang.timetable.data.preferences.LaunchTabPreferences
 import com.yifang.timetable.data.repository.ScheduleProfileRepository
 import com.yifang.timetable.data.repository.SemesterRepository
 import com.yifang.timetable.feature.settings.model.PeriodOverrideDialogState
@@ -36,6 +37,7 @@ class SettingsViewModel @Inject constructor(
     private val semesterRepository: SemesterRepository,
     private val scheduleProfileRepository: ScheduleProfileRepository,
     private val currentScheduleResolver: CurrentScheduleResolver,
+    private val launchTabPreferences: LaunchTabPreferences,
 ) : ViewModel() {
     private var todayEpochDay: Long = EpochDayUtils.todayEpochDay()
     private val _uiState = MutableStateFlow(
@@ -48,6 +50,11 @@ class SettingsViewModel @Inject constructor(
 
     init {
         observeSettings()
+        viewModelScope.launch {
+            launchTabPreferences.launchTab.collect { tab ->
+                _uiState.update { it.copy(launchTab = tab) }
+            }
+        }
     }
 
     fun onEvent(event: SettingsEvent) {
@@ -111,6 +118,10 @@ class SettingsViewModel @Inject constructor(
 
             SettingsEvent.SaveSemesterClicked -> saveSemester()
             SettingsEvent.MessageDismissed -> _uiState.update { it.copy(message = null) }
+            is SettingsEvent.SelectLaunchTab -> viewModelScope.launch {
+                launchTabPreferences.set(event.tab)
+                _uiState.update { it.copy(launchTab = event.tab) }
+            }
         }
     }
 

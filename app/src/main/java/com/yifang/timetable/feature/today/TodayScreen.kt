@@ -46,6 +46,12 @@ fun TodayScreen(
         viewModel.onEvent(TodayEvent.RefreshNow)
     }
 
+    LaunchedEffect(state.phase, state.semesterStatus?.isManualOverride) {
+        if (state.phase == TodayScreenPhase.FINISHED && state.semesterStatus?.isManualOverride == false) {
+            viewModel.ensureArchived()
+        }
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()

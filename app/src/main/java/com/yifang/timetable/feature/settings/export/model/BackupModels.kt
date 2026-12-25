@@ -27,6 +27,8 @@ data class BackupSemester(
     val totalWeeks: Int,
     val isActive: Boolean,
     val manualCurrentWeek: Int? = null,
+    val isArchived: Boolean = false,
+    val archivedAtEpochDay: Long? = null,
 )
 
 @Serializable

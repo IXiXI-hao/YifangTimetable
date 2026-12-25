@@ -8,6 +8,8 @@ interface CourseRepository {
 
     suspend fun getById(id: Long): Course?
 
+    suspend fun countBySemester(semesterId: Long, isCustom: Boolean): Int
+
     suspend fun save(course: Course): Long
 
     suspend fun deleteById(id: Long)

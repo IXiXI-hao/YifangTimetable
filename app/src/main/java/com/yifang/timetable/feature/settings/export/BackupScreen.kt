@@ -25,7 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -536,7 +536,7 @@ private fun OldPackageBanner() {
                     )
                 }
             }
-            TextButton(onClick = { expanded = !expanded }) {
+            PillOutlinedButton(onClick = { expanded = !expanded }) {
                 Text(if (expanded) "收起" else "查看")
             }
         }
@@ -581,10 +581,10 @@ private fun ExportResultCard(result: BackupExportResult) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { uriExpanded = !uriExpanded }) {
+                PillOutlinedButton(onClick = { uriExpanded = !uriExpanded }) {
                     Text(if (uriExpanded) "收起" else "展开")
                 }
-                TextButton(onClick = {
+                PillOutlinedButton(onClick = {
                     runCatching { clipboard.setText(AnnotatedString(result.uri)) }
                     copied = true
                 }) {
@@ -628,7 +628,7 @@ private fun BackupHeader(
     onBack: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        TextButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) {
+        PillOutlinedButton(onClick = onBack, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) {
             Text("‹ 返回")
         }
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -662,7 +662,7 @@ private fun InfoBanner(
             )
             Text(body, style = MaterialTheme.typography.bodySmall, color = contentColor)
             if (actionText != null && onAction != null) {
-                TextButton(
+                PillOutlinedButton(
                     onClick = onAction,
                     contentPadding = PaddingValues(horizontal = 0.dp, vertical = 0.dp),
                 ) {

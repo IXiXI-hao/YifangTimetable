@@ -9,6 +9,7 @@ import com.yifang.timetable.data.model.Semester
 import com.yifang.timetable.data.model.TimeSlot
 import com.yifang.timetable.data.repository.CourseRepository
 import com.yifang.timetable.data.repository.ScheduleProfileRepository
+import com.yifang.timetable.data.repository.SemesterArchiveCoordinator
 import com.yifang.timetable.data.repository.SemesterRepository
 import com.yifang.timetable.data.repository.TimeSlotRepository
 import com.yifang.timetable.feature.today.model.CourseDetail
@@ -55,6 +56,7 @@ class TodayViewModel @Inject constructor(
     private val courseRepository: CourseRepository,
     private val timeSlotRepository: TimeSlotRepository,
     private val currentScheduleResolver: CurrentScheduleResolver,
+    private val archiveCoordinator: SemesterArchiveCoordinator,
 ) : ViewModel() {
     private val nowFlow = MutableStateFlow(NowSnapshot.now())
     private val selectedDetailFlow = MutableStateFlow<CourseDetail?>(null)
@@ -160,6 +162,12 @@ class TodayViewModel @Inject constructor(
             }
 
             TodayEvent.RefreshNow -> refreshNow()
+        }
+    }
+
+    fun ensureArchived() {
+        viewModelScope.launch {
+            archiveCoordinator.ensureArchived(nowFlow.value.epochDay)
         }
     }
 

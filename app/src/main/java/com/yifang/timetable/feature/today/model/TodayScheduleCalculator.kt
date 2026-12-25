@@ -92,8 +92,8 @@ object TodayScheduleCalculator {
         if (status.phase == SemesterPhase.FINISHED) {
             return withSemester.copy(
                 phase = TodayScreenPhase.FINISHED,
-                phaseTitle = "学期已结束",
-                phaseDetail = status.detailText,
+                phaseTitle = "本学期已经结束",
+                phaseDetail = "可以好好休息啦；新学期设置可在「课表」页角落或「设置 → 历往学期」进入。",
             )
         }
 

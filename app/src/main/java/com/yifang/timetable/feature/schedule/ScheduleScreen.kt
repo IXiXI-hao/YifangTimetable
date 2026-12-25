@@ -22,12 +22,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -41,14 +41,24 @@ import com.yifang.timetable.feature.schedule.components.ScheduleWeekGrid
 import com.yifang.timetable.feature.schedule.model.ScheduleEvent
 import com.yifang.timetable.feature.schedule.model.ScheduleUiState
 import com.yifang.timetable.feature.today.model.TodayScreenPhase
+import com.yifang.timetable.ui.components.PillOutlinedButton
+import com.yifang.timetable.ui.components.PillTonalButton
 
 @Composable
 fun ScheduleScreen(
     onImportClick: () -> Unit = {},
+    onNewSemesterClick: () -> Unit = {},
+    onOpenArchiveClick: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: ScheduleViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(state.phase, state.isManualOverride) {
+        if (state.phase == TodayScreenPhase.FINISHED && !state.isManualOverride) {
+            viewModel.ensureArchived()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -73,12 +83,27 @@ fun ScheduleScreen(
                 contentAlignment = Alignment.Center,
             ) { CircularProgressIndicator() }
 
-            state.phase != TodayScreenPhase.ACTIVE -> PhasePlaceholder(state = state, modifier = Modifier.weight(1f))
+            state.phase == TodayScreenPhase.FINISHED && state.week.periods.isNotEmpty() -> ScheduleBody(
+                state = state,
+                onEvent = viewModel::onEvent,
+                onImportClick = onImportClick,
+                onNewSemesterClick = onNewSemesterClick,
+                onOpenArchiveClick = onOpenArchiveClick,
+                modifier = Modifier.weight(1f),
+            )
+
+            state.phase != TodayScreenPhase.ACTIVE -> PhasePlaceholder(
+                state = state,
+                onImportClick = onImportClick,
+                modifier = Modifier.weight(1f),
+            )
 
             else -> ScheduleBody(
                 state = state,
                 onEvent = viewModel::onEvent,
                 onImportClick = onImportClick,
+                onNewSemesterClick = onNewSemesterClick,
+                onOpenArchiveClick = onOpenArchiveClick,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -115,10 +140,8 @@ fun ScheduleScreen(
                 }
             },
             dismissButton = {
-                OutlinedButton(
+                PillOutlinedButton(
                     onClick = { viewModel.onEvent(ScheduleEvent.EditorDismissed) },
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text("取消")
                 }
@@ -144,12 +167,7 @@ private fun MessageBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(message, modifier = Modifier.weight(1f))
-            OutlinedButton(
-                onClick = onDismiss,
-                shape = RoundedCornerShape(999.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                modifier = Modifier.height(36.dp),
-            ) {
+            PillOutlinedButton(onClick = onDismiss, modifier = Modifier.height(36.dp)) {
                 Text("知道了")
             }
         }
@@ -171,11 +189,7 @@ private fun TopBar(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        OutlinedButton(
-            onClick = onAdd,
-            shape = RoundedCornerShape(999.dp),
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-        ) {
+        PillOutlinedButton(onClick = onAdd) {
             Icon(Icons.Default.Add, contentDescription = "添加")
             Spacer(Modifier.width(8.dp))
             Text("添加")
@@ -188,6 +202,8 @@ private fun ScheduleBody(
     state: ScheduleUiState,
     onEvent: (ScheduleEvent) -> Unit,
     onImportClick: () -> Unit,
+    onNewSemesterClick: () -> Unit,
+    onOpenArchiveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -195,6 +211,16 @@ private fun ScheduleBody(
         contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        if (state.phase == TodayScreenPhase.FINISHED) {
+            item {
+                FinishedBanner(
+                    onImportClick = onImportClick,
+                    onNewSemesterClick = onNewSemesterClick,
+                    onOpenArchiveClick = onOpenArchiveClick,
+                )
+            }
+        }
+
         item {
             WeekNavRow(
                 state = state,
@@ -225,6 +251,49 @@ private fun ScheduleBody(
 }
 
 @Composable
+private fun FinishedBanner(
+    onImportClick: () -> Unit,
+    onNewSemesterClick: () -> Unit,
+    onOpenArchiveClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                "本学期已经结束，可以好好休息啦",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Text(
+                "可以进行新学期导入啦",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillTonalButton(onClick = onImportClick) {
+                    Text("导入课表")
+                }
+                PillOutlinedButton(onClick = onNewSemesterClick) {
+                    Text("新学期设置")
+                }
+                PillOutlinedButton(onClick = onOpenArchiveClick) {
+                    Text("历往学期")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun WeekNavRow(
     state: ScheduleUiState,
     onPrevious: () -> Unit,
@@ -237,12 +306,11 @@ private fun WeekNavRow(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(
+            PillOutlinedButton(
                 onClick = onPrevious,
                 enabled = week.canGoPrevious,
-                shape = RoundedCornerShape(50),
-                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(40.dp),
+                contentPadding = PaddingValues(0.dp),
             ) {
                 Text("‹", style = MaterialTheme.typography.titleLarge)
             }
@@ -262,23 +330,18 @@ private fun WeekNavRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(
+            PillOutlinedButton(
                 onClick = onNext,
                 enabled = week.canGoNext,
-                shape = RoundedCornerShape(50),
-                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.size(40.dp),
+                contentPadding = PaddingValues(0.dp),
             ) {
                 Text("›", style = MaterialTheme.typography.titleLarge)
             }
         }
-        if (!week.isCurrentWeek) {
+        if (state.phase == TodayScreenPhase.ACTIVE && !week.isCurrentWeek) {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                OutlinedButton(
-                    onClick = onBackToCurrent,
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
-                ) {
+                PillOutlinedButton(onClick = onBackToCurrent) {
                     Text("回到当前周")
                 }
             }
@@ -308,16 +371,10 @@ private fun GuideCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = onImportClick,
-                    shape = RoundedCornerShape(999.dp),
-                ) {
+                PillTonalButton(onClick = onImportClick) {
                     Text("导入课表")
                 }
-                OutlinedButton(
-                    onClick = onDismiss,
-                    shape = RoundedCornerShape(999.dp),
-                ) {
+                PillOutlinedButton(onClick = onDismiss) {
                     Text("稍后再说")
                 }
             }
@@ -326,7 +383,11 @@ private fun GuideCard(
 }
 
 @Composable
-private fun PhasePlaceholder(state: ScheduleUiState, modifier: Modifier = Modifier) {
+private fun PhasePlaceholder(
+    state: ScheduleUiState,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -359,6 +420,17 @@ private fun PhasePlaceholder(state: ScheduleUiState, modifier: Modifier = Modifi
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
+                if (state.showImportEntry) {
+                    Text(
+                        text = "新学期还没有课程，可以先导入一份课表，或点右上角「＋ 添加」。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    PillTonalButton(onClick = onImportClick) {
+                        Text("导入课表")
+                    }
+                }
             }
         }
     }

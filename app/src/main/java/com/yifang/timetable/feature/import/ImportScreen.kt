@@ -36,7 +36,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillErrorOutlinedButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -193,7 +194,7 @@ private fun ImportTopBar(
             overflow = TextOverflow.Ellipsis,
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) {
+            PillOutlinedButton(onClick = onAction) {
                 Text(actionLabel)
             }
         } else {
@@ -496,7 +497,7 @@ private fun PreviewContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
                             )
-                            TextButton(
+                            PillOutlinedButton(
                                 onClick = onManualAdd,
                                 modifier = Modifier.padding(top = 4.dp),
                             ) {
@@ -752,10 +753,10 @@ private fun CoursePreviewCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onEdit) {
+                PillOutlinedButton(onClick = onEdit) {
                     Text("编辑此条")
                 }
-                TextButton(onClick = onRemove) {
+                PillErrorOutlinedButton(onClick = onRemove) {
                     Text("移除")
                 }
             }
@@ -829,7 +830,7 @@ private fun WarningRow(
                     .weight(1f)
                     .padding(horizontal = 8.dp),
             )
-            TextButton(
+            PillOutlinedButton(
                 onClick = onFix,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -862,7 +863,7 @@ private fun ErrorBanner(
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(
+            PillOutlinedButton(
                 onClick = onDismiss,
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -924,7 +925,7 @@ private fun SuccessContent(
         ) {
             Text("返回课表")
         }
-        TextButton(
+        PillOutlinedButton(
             onClick = onImportMore,
             modifier = Modifier.padding(top = 4.dp),
         ) {

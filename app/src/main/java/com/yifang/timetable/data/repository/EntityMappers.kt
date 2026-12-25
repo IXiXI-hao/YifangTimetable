@@ -24,6 +24,8 @@ internal fun SemesterEntity.toDomain() = Semester(
     totalWeeks = totalWeeks,
     isActive = isActive,
     manualCurrentWeek = manualCurrentWeek,
+    isArchived = isArchived,
+    archivedAtEpochDay = archivedAtEpochDay,
 )
 
 internal fun Semester.toEntity() = SemesterEntity(
@@ -33,6 +35,8 @@ internal fun Semester.toEntity() = SemesterEntity(
     totalWeeks = totalWeeks,
     isActive = isActive,
     manualCurrentWeek = manualCurrentWeek,
+    isArchived = isArchived,
+    archivedAtEpochDay = archivedAtEpochDay,
 )
 
 internal fun ScheduleProfileEntity.toDomain() = ScheduleProfile(

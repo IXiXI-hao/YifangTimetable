@@ -67,8 +67,14 @@ fun CourseDetailDialog(
                     }
                 }
 
-                DetailRow(label = "教室", value = detail.locationText)
-                DetailRow(label = "教师", value = detail.teacherText)
+                if (detail.isCustom) {
+                    detail.location?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                        DetailRow(label = "地点", value = it)
+                    }
+                } else {
+                    DetailRow(label = "教室", value = detail.locationText)
+                    DetailRow(label = "教师", value = detail.teacherText)
+                }
                 DetailRow(label = "当前周", value = detail.weekText)
                 DetailRow(label = "课程周次", value = detail.weekPatternText)
                 DetailRow(label = "时间来源", value = "由当前作息方案的节次时间推算")

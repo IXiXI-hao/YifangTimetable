@@ -11,7 +11,7 @@ data class ResolvedScheduleProfile(
 /**
  * 当前生效作息方案选择逻辑：
  * 1. 优先按当天日期匹配 effectiveFrom / effectiveTo；
- * 2. 匹配不到时，用 isActive 兜底；
+ * 2. 匹配不到时，用 isActive 补检；
  * 3. 两者都没有结果时返回 null。
  */
 @Singleton

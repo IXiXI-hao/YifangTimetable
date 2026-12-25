@@ -132,6 +132,8 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 totalWeeks = row.totalWeeks,
                 isActive = row.isActive,
                 manualCurrentWeek = row.manualCurrentWeek,
+                isArchived = row.isArchived,
+                archivedAtEpochDay = row.archivedAtEpochDay,
             )
         }
         val profiles = profileDao.getAll().map { row ->
@@ -378,6 +380,8 @@ class OfflineTimetableBackupRepository @Inject constructor(
                         totalWeeks = row.totalWeeks,
                         isActive = row.isActive,
                         manualCurrentWeek = row.manualCurrentWeek,
+                        isArchived = row.isArchived,
+                        archivedAtEpochDay = row.archivedAtEpochDay,
                     ),
                 )
                 match.id
@@ -390,6 +394,8 @@ class OfflineTimetableBackupRepository @Inject constructor(
                         totalWeeks = row.totalWeeks,
                         isActive = row.isActive,
                         manualCurrentWeek = row.manualCurrentWeek,
+                        isArchived = row.isArchived,
+                        archivedAtEpochDay = row.archivedAtEpochDay,
                     ),
                 )
             }

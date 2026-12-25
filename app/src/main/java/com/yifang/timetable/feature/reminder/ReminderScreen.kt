@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -37,7 +36,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillErrorOutlinedButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -349,7 +349,7 @@ private fun MessageBanner(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            TextButton(onClick = onDismiss) {
+            PillOutlinedButton(onClick = onDismiss) {
                 Text("知道了")
             }
         }
@@ -385,7 +385,7 @@ private fun NotificationPermissionBanner(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onRequestPermission) {
+                PillOutlinedButton(onClick = onRequestPermission) {
                     Text("开启通知")
                 }
             }
@@ -422,7 +422,7 @@ private fun ExactAlarmBanner(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onOpenSettings) {
+                PillOutlinedButton(onClick = onOpenSettings) {
                     Text("权限引导")
                 }
             }
@@ -565,14 +565,10 @@ private fun HomeworkGroupCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = onEdit, enabled = !isSaving) {
+                PillOutlinedButton(onClick = onEdit, enabled = !isSaving) {
                     Text("编辑")
                 }
-                TextButton(
-                    onClick = onDelete,
-                    enabled = !isSaving,
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) {
+                PillErrorOutlinedButton(onClick = onDelete, enabled = !isSaving) {
                     Text("删除")
                 }
             }
@@ -668,7 +664,7 @@ private fun CourseReminderCard(
                         color = detailColor,
                     )
                 }
-                TextButton(onClick = onEdit, enabled = !isSaving) {
+                PillOutlinedButton(onClick = onEdit, enabled = !isSaving) {
                     Text("调整")
                 }
             }

@@ -18,7 +18,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.yifang.timetable.ui.components.PillOutlinedButton
+import com.yifang.timetable.ui.components.PillTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,12 +178,12 @@ fun HomeworkReminderDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onSave, enabled = !isSaving) {
+            PillTonalButton(onClick = onSave, enabled = !isSaving) {
                 Text(if (isSaving) "保存中…" else "保存")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
+            PillOutlinedButton(onClick = onDismiss, enabled = !isSaving) {
                 Text("取消")
             }
         },

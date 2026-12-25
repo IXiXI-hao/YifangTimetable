@@ -76,7 +76,15 @@ fun ScheduleItemEditorDialog(
 
                 TypeSegment(
                     selected = draft.itemType,
-                    onChange = { type -> onDraftChange(draft.copy(itemType = type, error = null)) },
+                    onChange = { type ->
+                        val resetColor = when (type) {
+                            EditorItemType.COURSE ->
+                                if (draft.colorHex == ScheduleEditorDraft.EVENT_COLOR_HEX)
+                                    ScheduleEditorDraft.DEFAULT_COLORS[0] else draft.colorHex
+                            EditorItemType.EVENT -> ScheduleEditorDraft.EVENT_COLOR_HEX
+                        }
+                        onDraftChange(draft.copy(itemType = type, colorHex = resetColor, error = null))
+                    },
                 )
 
                 if (draft.existingSlotCount > 1) {
