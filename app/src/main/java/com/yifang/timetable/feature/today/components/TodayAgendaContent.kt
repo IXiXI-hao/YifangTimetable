@@ -27,64 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.yifang.timetable.feature.today.model.TodayCourseItem
 import com.yifang.timetable.feature.today.model.TodayCourseStatus
 import com.yifang.timetable.feature.today.model.TodayUiState
-
-@Composable
-fun TodayStatusBanner(state: TodayUiState) {
-    val next = state.nextCourse
-    val ongoing = state.ongoingCourse
-
-    val containerColor: Color
-    val contentColor: Color
-    val title: String
-    val subtitle: String
-    when {
-        next != null -> {
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            title = "距离下节课还有 ${state.minutesUntilNext ?: 0} 分钟"
-            subtitle = "${next.detail.courseName} · ${next.detail.periodText} · " +
-                "${next.detail.timeRangeText} · ${next.detail.locationText}"
-        }
-
-        ongoing != null -> {
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-            title = "正在上课"
-            subtitle = "${ongoing.detail.courseName} · ${ongoing.detail.timeRangeText} · " +
-                "${ongoing.detail.endTimeText} 下课"
-        }
-
-        else -> {
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            title = "今日课程已结束"
-            subtitle = "今天共 ${state.todayCourses.size} 节课，已全部结束"
-        }
-    }
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = containerColor,
-        contentColor = contentColor,
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = contentColor.copy(alpha = 0.9f),
-            )
-        }
-    }
-}
+import com.yifang.timetable.ui.theme.EventNeutralBorder
+import com.yifang.timetable.ui.theme.EventNeutralContainer
+import com.yifang.timetable.ui.theme.EventNeutralContent
 
 @Composable
 fun TodayEmptyCard(state: TodayUiState) {
@@ -103,19 +48,13 @@ fun TodayEmptyCard(state: TodayUiState) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "今天没有课",
+                text = "今天没有安排",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = state.todayCoursesSummary.ifBlank { "今天没有课程安排" },
+                text = state.todayCoursesSummary.ifBlank { "今天没有课程或日程安排" },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "切换到「周视图」可以查看本周其他日期的安排。",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -128,32 +67,23 @@ fun TodayCourseCard(
     onClick: () -> Unit,
 ) {
     val detail = item.detail
+    val isCustom = detail.isCustom
     val isFinished = item.status == TodayCourseStatus.FINISHED
 
-    val containerColor = when (item.status) {
-        TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.primaryContainer
-        TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.secondaryContainer
-        TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.surface
-        TodayCourseStatus.FINISHED -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    val containerColor = when {
+        isCustom -> EventNeutralContainer
+        item.status == TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.primaryContainer
+        item.status == TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.secondaryContainer
+        item.status == TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.surface
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
     }
-    val border = when (item.status) {
-        TodayCourseStatus.ONGOING -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-        TodayCourseStatus.NEXT -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
-        TodayCourseStatus.UPCOMING -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        TodayCourseStatus.FINISHED -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+    val border = when {
+        isCustom -> BorderStroke(1.dp, EventNeutralBorder)
+        item.status == TodayCourseStatus.ONGOING -> BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        item.status == TodayCourseStatus.NEXT -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.secondary)
+        else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
     }
-    val tagContainer = when (item.status) {
-        TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.primary
-        TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.secondary
-        TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.surfaceVariant
-        TodayCourseStatus.FINISHED -> MaterialTheme.colorScheme.surfaceVariant
-    }
-    val tagContent = when (item.status) {
-        TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.onPrimary
-        TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.onSecondary
-        TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.onSurfaceVariant
-        TodayCourseStatus.FINISHED -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val barColor = if (isCustom) EventNeutralBorder else parseCourseColor(detail.colorHex)
     val contentColor = if (isFinished) {
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f)
     } else {
@@ -183,7 +113,7 @@ fun TodayCourseCard(
                     .width(5.dp)
                     .height(72.dp)
                     .background(
-                        color = parseCourseColor(detail.colorHex),
+                        color = barColor,
                         shape = RoundedCornerShape(999.dp),
                     ),
             )
@@ -205,17 +135,10 @@ fun TodayCourseCard(
                         fontWeight = FontWeight.Medium,
                         color = secondaryColor,
                     )
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = tagContainer,
-                        contentColor = tagContent,
-                    ) {
-                        Text(
-                            text = item.status.label,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
+                    if (isCustom) {
+                        EventTag()
+                    } else {
+                        StatusTag(item.status)
                     }
                 }
                 Text(
@@ -224,17 +147,69 @@ fun TodayCourseCard(
                     fontWeight = FontWeight.Bold,
                     color = contentColor,
                 )
-                Text(
-                    text = "教室：${detail.locationText}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondaryColor,
-                )
-                Text(
-                    text = "教师：${detail.teacherText}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondaryColor,
-                )
+                if (!isCustom) {
+                    Text(
+                        text = "教室：${detail.locationText}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                    )
+                    Text(
+                        text = "教师：${detail.teacherText}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                    )
+                } else if (!detail.location.isNullOrBlank()) {
+                    Text(
+                        text = "地点：${detail.location!!.trim()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = secondaryColor,
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun EventTag() {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = EventNeutralBorder.copy(alpha = 0.25f),
+        contentColor = EventNeutralContent,
+    ) {
+        Text(
+            text = "日程",
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun StatusTag(status: TodayCourseStatus) {
+    val tagContainer = when (status) {
+        TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.primary
+        TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.secondary
+        TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.surfaceVariant
+        TodayCourseStatus.FINISHED -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val tagContent = when (status) {
+        TodayCourseStatus.ONGOING -> MaterialTheme.colorScheme.onPrimary
+        TodayCourseStatus.NEXT -> MaterialTheme.colorScheme.onSecondary
+        TodayCourseStatus.UPCOMING -> MaterialTheme.colorScheme.onSurfaceVariant
+        TodayCourseStatus.FINISHED -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = tagContainer,
+        contentColor = tagContent,
+    ) {
+        Text(
+            text = status.label,
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }

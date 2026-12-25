@@ -24,6 +24,9 @@ interface TimeSlotDao {
     @Query("SELECT * FROM time_slots WHERE id = :id")
     suspend fun getById(id: Long): TimeSlotEntity?
 
+    @Query("SELECT * FROM time_slots WHERE courseId = :courseId ORDER BY dayOfWeek ASC, startPeriod ASC LIMIT 1")
+    suspend fun getFirstByCourse(courseId: Long): TimeSlotEntity?
+
     @Query("SELECT * FROM time_slots ORDER BY id ASC")
     suspend fun getAll(): List<TimeSlotEntity>
 

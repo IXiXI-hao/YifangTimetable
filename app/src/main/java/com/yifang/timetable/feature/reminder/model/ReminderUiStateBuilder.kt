@@ -147,6 +147,7 @@ internal object ReminderUiStateBuilder {
 
         val remindersByCourseId = courseReminders.associateBy { it.courseId }
         val courseUiList = snapshot.courses
+            .filter { !it.isCustom }
             .sortedBy { it.id }
             .map { course ->
                 val reminder = remindersByCourseId[course.id]
@@ -192,7 +193,7 @@ internal object ReminderUiStateBuilder {
             notificationsEnabled = transient.notificationsEnabled,
             homeworkGroups = homeworkGroups,
             courseReminders = courseUiList,
-            availableCourses = snapshot.courses.sortedBy { it.id }.map { CourseOption(it.id, it.name) },
+            availableCourses = snapshot.courses.filter { !it.isCustom }.sortedBy { it.id }.map { CourseOption(it.id, it.name) },
             totalHomeworkRules = tasks.size,
             message = transient.message,
             isSaving = transient.isSaving,

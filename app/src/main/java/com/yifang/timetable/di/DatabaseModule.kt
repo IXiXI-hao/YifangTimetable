@@ -29,7 +29,10 @@ object DatabaseModule {
         context = context,
         klass = AppDatabase::class.java,
         name = AppDatabase.NAME,
-    ).addMigrations(AppDatabaseMigrations.MIGRATION_1_2).build()
+    ).addMigrations(
+        AppDatabaseMigrations.MIGRATION_1_2,
+        AppDatabaseMigrations.MIGRATION_2_3,
+    ).build()
 
     @Provides
     fun provideSemesterDao(database: AppDatabase): SemesterDao = database.semesterDao()

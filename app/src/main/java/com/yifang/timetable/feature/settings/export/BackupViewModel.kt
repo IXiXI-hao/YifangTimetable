@@ -34,7 +34,6 @@ class BackupViewModel @Inject constructor(
             is BackupEvent.ExportUriSelected -> exportToUri(event.uri)
             is BackupEvent.ImportUriSelected -> prepareImport(event.uri)
             is BackupEvent.ResolutionChanged -> updateResolution(event.courseId, event.resolution)
-            is BackupEvent.DuplicateCheckedChanged -> updateResetResolution(event.courseId, event.checked)
             BackupEvent.ConfirmImportClicked -> confirmImport()
             BackupEvent.PreviewDismissed -> _uiState.update {
                 it.copy(draft = null, errorMessage = null)
@@ -116,13 +115,6 @@ class BackupViewModel @Inject constructor(
                 errorMessage = null,
             )
         }
-    }
-
-    private fun updateResetResolution(courseId: Long, checked: Boolean) {
-        updateResolution(
-            courseId = courseId,
-            resolution = if (checked) DuplicateResolution.OVERWRITE else DuplicateResolution.SKIP,
-        )
     }
 
     private fun confirmImport() {

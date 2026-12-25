@@ -15,7 +15,6 @@ import com.yifang.timetable.feature.today.model.CourseDetail
 import com.yifang.timetable.feature.today.model.NowSnapshot
 import com.yifang.timetable.feature.today.model.TodayEvent
 import com.yifang.timetable.feature.today.model.TodayScheduleCalculator
-import com.yifang.timetable.feature.today.model.TodayTab
 import com.yifang.timetable.feature.today.model.TodayUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -58,8 +57,6 @@ class TodayViewModel @Inject constructor(
     private val currentScheduleResolver: CurrentScheduleResolver,
 ) : ViewModel() {
     private val nowFlow = MutableStateFlow(NowSnapshot.now())
-    private val selectedTabFlow = MutableStateFlow(TodayTab.TODAY)
-    private val selectedWeekOverrideFlow = MutableStateFlow<Int?>(null)
     private val selectedDetailFlow = MutableStateFlow<CourseDetail?>(null)
 
     private val timetableFlow: Flow<TodayDataSnapshot> = combine(
@@ -127,10 +124,8 @@ class TodayViewModel @Inject constructor(
     val uiState: StateFlow<TodayUiState> = combine(
         timetableFlow,
         nowFlow,
-        selectedTabFlow,
-        selectedWeekOverrideFlow,
         selectedDetailFlow,
-    ) { data, now, selectedTab, selectedWeek, selectedDetail ->
+    ) { data, now, selectedDetail ->
         TodayScheduleCalculator.calculate(
             semester = data.semester,
             current = data.current,
@@ -138,8 +133,6 @@ class TodayViewModel @Inject constructor(
             courses = data.courses,
             slots = data.slots,
             now = now,
-            selectedWeek = selectedWeek,
-            selectedTab = selectedTab,
         ).copy(selectedDetail = selectedDetail)
     }.stateIn(
         scope = viewModelScope,
@@ -158,28 +151,6 @@ class TodayViewModel @Inject constructor(
 
     fun onEvent(event: TodayEvent) {
         when (event) {
-            is TodayEvent.SelectTab -> {
-                selectedTabFlow.value = event.tab
-            }
-
-            TodayEvent.PreviousWeek -> {
-                val weekView = uiState.value.weekView
-                if (weekView.canGoPrevious) {
-                    selectedWeekOverrideFlow.value = weekView.weekNumber - 1
-                }
-            }
-
-            TodayEvent.NextWeek -> {
-                val weekView = uiState.value.weekView
-                if (weekView.canGoNext) {
-                    selectedWeekOverrideFlow.value = weekView.weekNumber + 1
-                }
-            }
-
-            TodayEvent.BackToCurrentWeek -> {
-                selectedWeekOverrideFlow.value = null
-            }
-
             is TodayEvent.CourseClicked -> {
                 selectedDetailFlow.value = event.detail
             }

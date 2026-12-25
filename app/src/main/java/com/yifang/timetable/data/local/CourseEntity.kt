@@ -25,4 +25,5 @@ data class CourseEntity(
     val teacher: String?,
     val location: String?,
     val colorHex: String,
+    val isCustom: Boolean = false,
 )

@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,12 +31,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.yifang.timetable.feature.today.components.CourseDetailDialog
 import com.yifang.timetable.feature.today.components.TodayCourseCard
 import com.yifang.timetable.feature.today.components.TodayEmptyCard
-import com.yifang.timetable.feature.today.components.TodayStatusBanner
-import com.yifang.timetable.feature.today.components.WeekSelectorCard
-import com.yifang.timetable.feature.today.components.WeekTimetableContent
 import com.yifang.timetable.feature.today.model.TodayEvent
 import com.yifang.timetable.feature.today.model.TodayScreenPhase
-import com.yifang.timetable.feature.today.model.TodayTab
 import com.yifang.timetable.feature.today.model.TodayUiState
 
 @Composable
@@ -56,10 +51,7 @@ fun TodayScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        TodayHeader(
-            state = state,
-            onEvent = viewModel::onEvent,
-        )
+        TodayHeader(state = state)
 
         when {
             state.isLoading -> TodayLoadingContent(modifier = Modifier.weight(1f))
@@ -69,13 +61,7 @@ fun TodayScreen(
                 modifier = Modifier.weight(1f),
             )
 
-            state.selectedTab == TodayTab.TODAY -> TodayAgendaTab(
-                state = state,
-                onEvent = viewModel::onEvent,
-                modifier = Modifier.weight(1f),
-            )
-
-            else -> TodayWeekTab(
+            else -> TodayAgendaList(
                 state = state,
                 onEvent = viewModel::onEvent,
                 modifier = Modifier.weight(1f),
@@ -92,15 +78,12 @@ fun TodayScreen(
 }
 
 @Composable
-private fun TodayHeader(
-    state: TodayUiState,
-    onEvent: (TodayEvent) -> Unit,
-) {
+private fun TodayHeader(state: TodayUiState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -143,16 +126,6 @@ private fun TodayHeader(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(TodayTab.TODAY, TodayTab.WEEK).forEach { tab ->
-                FilterChip(
-                    selected = state.selectedTab == tab,
-                    onClick = { onEvent(TodayEvent.SelectTab(tab)) },
-                    label = { Text(tab.title) },
-                )
-            }
         }
     }
 }
@@ -204,21 +177,13 @@ private fun TodayPhaseContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                if (state.phase == TodayScreenPhase.NOT_STARTED || state.phase == TodayScreenPhase.FINISHED) {
-                    Text(
-                        text = "可在「设置 → 学期设置」中调整开学日期、总周数或手动周次。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
             }
         }
     }
 }
 
 @Composable
-private fun TodayAgendaTab(
+private fun TodayAgendaList(
     state: TodayUiState,
     onEvent: (TodayEvent) -> Unit,
     modifier: Modifier = Modifier,
@@ -226,29 +191,19 @@ private fun TodayAgendaTab(
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (state.todayCourses.isEmpty()) {
             item(key = "today_empty") {
                 TodayEmptyCard(state = state)
             }
         } else {
-            item(key = "today_banner") {
-                TodayStatusBanner(state = state)
-            }
-            item(key = "today_header") {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "今日课程（${state.todayCourses.size} 节）",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = state.todayCoursesSummary,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+            item(key = "today_summary") {
+                Text(
+                    text = state.todayCoursesSummary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             items(
                 items = state.todayCourses,
@@ -259,54 +214,6 @@ private fun TodayAgendaTab(
                     onClick = { onEvent(TodayEvent.CourseClicked(item.detail)) },
                 )
             }
-        }
-
-        state.profileName?.let { profileName ->
-            item(key = "today_profile_note") {
-                Text(
-                    text = "当前作息方案：$profileName · 课程起止时间由节次时间推算",
-                    modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayWeekTab(
-    state: TodayUiState,
-    onEvent: (TodayEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val week = state.weekView
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item(key = "week_selector") {
-            WeekSelectorCard(
-                week = week,
-                onPrevious = { onEvent(TodayEvent.PreviousWeek) },
-                onNext = { onEvent(TodayEvent.NextWeek) },
-                onBackToCurrent = { onEvent(TodayEvent.BackToCurrentWeek) },
-            )
-        }
-        item(key = "week_grid") {
-            WeekTimetableContent(
-                week = week,
-                onCourseClick = { detail -> onEvent(TodayEvent.CourseClicked(detail)) },
-            )
-        }
-        item(key = "week_note") {
-            Text(
-                text = "点击课程块查看详情 · 单双周按当前所选周次的奇偶过滤" +
-                    state.profileName?.let { " · 作息方案：$it" }.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

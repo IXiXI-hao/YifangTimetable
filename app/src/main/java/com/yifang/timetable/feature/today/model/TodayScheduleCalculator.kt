@@ -56,13 +56,10 @@ object TodayScheduleCalculator {
         courses: List<Course>,
         slots: List<TimeSlot>,
         now: NowSnapshot,
-        selectedWeek: Int?,
-        selectedTab: TodayTab,
     ): TodayUiState {
         val todayTitle = "${now.dateText} ${weekdayLabel(now.dayOfWeek)}"
         val baseState = TodayUiState(
             isLoading = false,
-            selectedTab = selectedTab,
             todayTitleText = todayTitle,
             nowTimeText = now.timeText,
         )
@@ -165,25 +162,18 @@ object TodayScheduleCalculator {
             ((remainingMillis + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE).toInt().coerceAtLeast(1)
         }
 
+        val courseCount = todayItems.count { !it.detail.isCustom }
+        val eventCount = todayItems.count { it.detail.isCustom }
         val todaySummary = when {
             todayItems.isEmpty() ->
-                "第${currentWeek}周 · ${parityLabel(currentWeek)} · ${weekdayLabel(now.dayOfWeek)} 没有课程安排"
+                "第${currentWeek}周 · ${parityLabel(currentWeek)} · ${weekdayLabel(now.dayOfWeek)} 没有课程或日程安排"
+            courseCount > 0 && eventCount > 0 ->
+                "今天共 $courseCount 节课 · $eventCount 个日程"
+            courseCount > 0 ->
+                "今天共 $courseCount 节课"
             else ->
-                "共 ${todayItems.size} 节课 · 第${currentWeek}周 · ${parityLabel(currentWeek)}"
+                "今天共 $eventCount 个日程"
         }
-
-        val weekView = buildWeekView(
-            semester = semester,
-            currentWeek = currentWeek,
-            selectedWeek = (selectedWeek ?: currentWeek).coerceIn(1, semester.totalWeeks),
-            now = now,
-            periodByNumber = periodByNumber,
-            regularPeriods = regularPeriods,
-            slots = slots,
-            courseById = courseById,
-            ongoingIds = ongoingIds,
-            nextId = nextId,
-        )
 
         return withSemester.copy(
             phase = TodayScreenPhase.ACTIVE,
@@ -194,7 +184,6 @@ object TodayScheduleCalculator {
             nextCourse = nextCourse,
             minutesUntilNext = minutesUntilNext,
             todayCoursesSummary = todaySummary,
-            weekView = weekView,
         )
     }
 
@@ -208,7 +197,7 @@ object TodayScheduleCalculator {
         }
     }
 
-    private fun buildWeekView(
+    fun buildWeekView(
         semester: Semester,
         currentWeek: Int,
         selectedWeek: Int,
@@ -320,6 +309,7 @@ object TodayScheduleCalculator {
             endWeek = slot.endWeek,
             customWeeks = slot.customWeeks,
             weekText = "第${weekNumber}周 · ${parityLabel(weekNumber)}",
+            isCustom = course.isCustom,
         )
     }
 }

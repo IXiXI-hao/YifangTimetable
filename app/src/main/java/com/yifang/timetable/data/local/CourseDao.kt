@@ -34,6 +34,7 @@ interface CourseDao {
           AND time_slots.startWeek = :startWeek
           AND time_slots.endWeek = :endWeek
           AND time_slots.customWeeks = :customWeeks
+          AND courses.isCustom = :isCustom
         ORDER BY courses.id ASC
         LIMIT 1
         """,
@@ -48,6 +49,7 @@ interface CourseDao {
         startWeek: Int,
         endWeek: Int,
         customWeeks: String,
+        isCustom: Boolean,
     ): CourseEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

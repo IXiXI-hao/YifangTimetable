@@ -62,6 +62,7 @@ data class BackupCourse(
     val teacher: String? = null,
     val location: String? = null,
     val colorHex: String,
+    val isCustom: Boolean = false,
 )
 
 @Serializable

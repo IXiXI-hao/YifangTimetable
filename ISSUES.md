@@ -206,3 +206,18 @@
 - 已尝试：卡片内 `LaunchedEffect(copied)+delay`、`rememberCoroutineScope+scope.launch`、`Handler.postDelayed`、抽取独立 `CopyButton` 透传 Boolean 参数、ViewModel `copyFeedback` StateFlow + 事件复位；任一卡片侧定时/协程结构加入后，本地反馈态的即时标签刷新即不生效（同卡「展开/收起」内部态刷新正常，边界疑似与该 LazyColumn item 内小卡片的状态 memoization 有关）。
 - 影响：用户看到「已复制」后会停留，不会自动变回「复制」；剪贴板复制功能本身不受影响。
 - 后续优化方向：将结果卡整体内联到 `BackupSourceContent`（与已验证可由 ViewModel 状态刷新标签的「导出 JSON」按钮同层），或定位该 Compose 版本在 LazyColumn item 抽取卡片内的状态跳转/跳过规则，再接回 1.5s 复位。
+
+### 30. P11 / v1.2.0 极简主界面与可编辑整周课表（实现与限制）
+
+- 数据层：`courses` 新增 `isCustom INTEGER NOT NULL DEFAULT 0`（`Room version = 3`，`MIGRATION_2_3`，旧库 2→3 迁移保留既有数据）；课程为 `isCustom=false`，日程项为 `isCustom=true`。去重键纳入 `isCustom`，导入与备份恢复按类型分别查重。
+- 两套写库入口口径：
+  - 导入链路（图片/Excel/CSV/手动录入预览）仍走 `TimetableImportRepository` 预览确认后写库，写入的课程一律 `isCustom=false`，保留原有预览/重复处理流程。
+  - 课表页直接编辑走 `ScheduleEditorRepository`（事务写库）：新增课程/日程、更新当前时间段、删除整门课程；保存/删除后调用 `reminderScheduler.rescheduleAll()`，Flow 自动刷新今日/课表/数据供给。
+- 多时间段课程口径：编辑器中名称/教师/地点/颜色作用于整门课程；星期/节次/周次作用于当前点击的时间段，并提示「这门课共有 N 个时间段；此处修改的是当前时间段」。删除 = 删除整门课程（含全部时间段与课前提醒规则，外键级联；作业提醒 courseId 按 SET NULL 解绑）。
+- 类型切换：课程改日程时删除该课程的课前提醒规则，`teacher=null`、颜色存中性灰 `#94A3B8`；日程改课程时不自动补建提醒规则。日程项不创建课前提醒规则；提醒页取数与调度均过滤 `isCustom=true`，日程项不出现在提醒页、不参与触发。
+- 课表网格：12 节及以内按行高自适应压缩到一屏内完整显示；节次 >12 时行高约 48dp 并允许纵向滚动，字号不小于 9sp。首屏要求 448×997dp 模拟器上不滚动即可看到周一到周日列与第 1–12 节最后一行。
+- 编辑器校验：名称非空、星期 1–7、节次合法、结束节≥开始节、周次 1–30、自定义周次可解析；不合法行内红字提示且不写库。同周次下与已有块（课程/日程，排除自身）时间重叠时给出 amber 提示「与「xxx」时间重叠，课表会相互覆盖」，不阻断保存。
+- 备份兼容：`BackupCourse` 增加 `isCustom`（默认 false，旧备份缺省解码为 false）；导出/恢复映射 `isCustom`，覆盖时保留/写入类型；日程恢复后仍为日程、教师为空、地点保留；`schemaVersion` 保持 1。
+- v1.1 遗留清理：删除 `BackupEvent.DuplicateCheckedChanged` 及 `BackupViewModel` 对应处理器 / `updateResetResolution`（#28 中「事件保留但 UI 不再调用」的描述本轮已闭环）；权限引导页未授权状态由 error 红改为 amber 警示色，与重复项一致。
+- 编辑器写库修复（v1.2.0 复核 P0）：更新已有项时按 `editingSlotId` 定位原 `time_slots` 行做 REPLACE，不再恒以 id=0 插入导致重复时间段；`editingSlotId` 缺失时回退取该课程首条 slot，仍为空则跳过 slot 写入，不会误插重复行。
+- 未覆盖/后续：学期结束、未开学、无生效作息方案本轮仅给简洁占位卡，完整归档与提示在 v1.3.0；编辑器暂不支持一次为同一课程批量保存多个时间段；重叠课程仍按绝对定位覆盖（沿用 #11 分栏限制）。

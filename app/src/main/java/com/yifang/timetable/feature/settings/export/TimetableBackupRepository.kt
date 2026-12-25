@@ -167,6 +167,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 teacher = row.teacher,
                 location = row.location,
                 colorHex = row.colorHex,
+                isCustom = row.isCustom,
             )
         }
         val slots = timeSlotDao.getAll().map { row ->
@@ -278,6 +279,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 startPeriod = slot.startPeriod,
                 endPeriod = slot.endPeriod,
                 pattern = pattern.canonical(),
+                isCustom = course.isCustom,
             )
             existingCourseKeys.merge(key, course.id) { old, new -> minOf(old, new) }
         }
@@ -310,6 +312,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                                 startPeriod = slot.startPeriod,
                                 endPeriod = slot.endPeriod,
                                 pattern = pattern.canonical(),
+                                isCustom = course.isCustom,
                             ),
                         ]
                     }.minOrNull()
@@ -529,6 +532,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                             teacher = row.teacher?.trim()?.takeIf { it.isNotBlank() },
                             location = row.location?.trim()?.takeIf { it.isNotBlank() },
                             colorHex = row.colorHex,
+                            isCustom = row.isCustom,
                         ),
                     )
                     timeSlotDao.deleteByCourseId(duplicateId)
@@ -547,6 +551,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                     teacher = row.teacher?.trim()?.takeIf { it.isNotBlank() },
                     location = row.location?.trim()?.takeIf { it.isNotBlank() },
                     colorHex = row.colorHex,
+                    isCustom = row.isCustom,
                 ),
             )
             insertTimeSlots(targetCourseId = newCourseId, slots = slots)
@@ -585,6 +590,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 startWeek = pattern.startWeek,
                 endWeek = pattern.endWeek,
                 customWeeks = pattern.customWeeksText,
+                isCustom = course.isCustom,
             ) ?: continue
             matchedId = if (matchedId == null) found.id else minOf(matchedId, found.id)
         }
@@ -804,6 +810,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
         val startPeriod: Int,
         val endPeriod: Int,
         val pattern: String,
+        val isCustom: Boolean,
     )
 
     private data class ReminderTaskKey(

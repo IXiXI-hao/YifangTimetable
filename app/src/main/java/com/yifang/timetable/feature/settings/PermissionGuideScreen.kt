@@ -42,6 +42,8 @@ import com.yifang.timetable.feature.settings.model.NotificationPrimaryAction
 import com.yifang.timetable.feature.settings.model.PermissionEvent
 import com.yifang.timetable.feature.settings.model.PermissionGuideUiState
 import com.yifang.timetable.feature.settings.permission.PermissionState
+import com.yifang.timetable.ui.theme.WarningContainer
+import com.yifang.timetable.ui.theme.WarningContent
 
 @Composable
 fun PermissionGuideScreen(
@@ -332,8 +334,8 @@ private fun PermissionStatusPill(
         }
 
         PermissionState.NOT_GRANTED -> {
-            container = MaterialTheme.colorScheme.errorContainer
-            content = MaterialTheme.colorScheme.onErrorContainer
+            container = WarningContainer
+            content = WarningContent
         }
 
         PermissionState.NOT_APPLICABLE, PermissionState.UNKNOWN -> {

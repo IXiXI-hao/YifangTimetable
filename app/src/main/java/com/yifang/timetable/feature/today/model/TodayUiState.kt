@@ -4,11 +4,6 @@ import com.yifang.timetable.data.model.ScheduleTimeFormatter
 import com.yifang.timetable.data.model.SemesterStatus
 import com.yifang.timetable.data.model.WeekType
 
-enum class TodayTab(val title: String) {
-    TODAY("今日"),
-    WEEK("周视图"),
-}
-
 enum class TodayScreenPhase {
     LOADING,
     NO_SEMESTER,
@@ -42,6 +37,7 @@ data class CourseDetail(
     val endWeek: Int,
     val customWeeks: List<Int>,
     val weekText: String,
+    val isCustom: Boolean = false,
 ) {
     val dayLabel: String get() = weekdayLabel(dayOfWeek)
 
@@ -113,7 +109,6 @@ data class WeekViewState(
 
 data class TodayUiState(
     val isLoading: Boolean = true,
-    val selectedTab: TodayTab = TodayTab.TODAY,
     val phase: TodayScreenPhase = TodayScreenPhase.LOADING,
     val todayTitleText: String = "",
     val nowTimeText: String = "",
@@ -129,6 +124,5 @@ data class TodayUiState(
     val nextCourse: TodayCourseItem? = null,
     val minutesUntilNext: Int? = null,
     val todayCoursesSummary: String = "",
-    val weekView: WeekViewState = WeekViewState(),
     val selectedDetail: CourseDetail? = null,
 )

@@ -89,6 +89,7 @@ internal fun CourseEntity.toDomain() = Course(
     teacher = teacher,
     location = location,
     colorHex = colorHex,
+    isCustom = isCustom,
 )
 
 internal fun Course.toEntity() = CourseEntity(
@@ -98,6 +99,7 @@ internal fun Course.toEntity() = CourseEntity(
     teacher = teacher,
     location = location,
     colorHex = colorHex,
+    isCustom = isCustom,
 )
 
 internal fun TimeSlotEntity.toDomain(): TimeSlot {

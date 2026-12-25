@@ -22,11 +22,6 @@ sealed interface BackupEvent {
         val resolution: com.yifang.timetable.data.model.DuplicateResolution,
     ) : BackupEvent
 
-    data class DuplicateCheckedChanged(
-        val courseId: Long,
-        val checked: Boolean,
-    ) : BackupEvent
-
     data object ConfirmImportClicked : BackupEvent
 
     data object PreviewDismissed : BackupEvent

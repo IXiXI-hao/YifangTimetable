@@ -235,6 +235,7 @@ class AndroidReminderScheduler @Inject constructor(
             .observeCurrent(semester.id, todayEpochDay)
             .first() ?: return null
         val courses = courseRepository.observeByProfile(current.profile.id).first()
+            .filter { !it.isCustom }
         val slots = timeSlotRepository.observeByProfile(current.profile.id).first()
         return ActiveTimetable(
             profileWithPeriods = current,

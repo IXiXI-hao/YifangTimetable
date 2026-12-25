@@ -61,6 +61,7 @@ data class CourseDuplicateKey(
     val startWeek: Int,
     val endWeek: Int,
     val customWeeks: String,
+    val isCustom: Boolean,
 )
 
 fun ImportedCourse.toDuplicateKey(profileId: Long): CourseDuplicateKey {
@@ -80,5 +81,6 @@ fun ImportedCourse.toDuplicateKey(profileId: Long): CourseDuplicateKey {
         startWeek = pattern.startWeek,
         endWeek = pattern.endWeek,
         customWeeks = pattern.customWeeksText,
+        isCustom = false,
     )
 }

@@ -146,6 +146,7 @@ class OfflineTimetableImportRepository @Inject constructor(
             startWeek = key.startWeek,
             endWeek = key.endWeek,
             customWeeks = key.customWeeks,
+            isCustom = key.isCustom,
         )
     }
 
