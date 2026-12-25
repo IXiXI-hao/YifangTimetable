@@ -1,0 +1,193 @@
+# 一方课表 — 已知问题与迁移后状态
+
+> 更新日期：2026-12-24
+> 说明：本阶段只记录问题与约定，不立即修改实现；后续迭代再逐项优化。
+
+## 一、迁移后状态声明（后续阶段遵循）
+
+- 当前 `applicationId`：`com.yifang.timetable`
+- 当前应用名：`一方课表`；英文名：`Yifang Timetable`
+- 旧包 `com.example.yifangtimetable` 的数据不迁移，属预期行为。
+  - 不读取旧包数据库
+  - 不写自动迁移逻辑
+  - 不兼容旧 `applicationId`
+- 所有新表、新数据从新库起步，Room 的 `version` 从 `1` 开始，不继承旧库 schema；P4 保持 v1，P6 新增提醒两表后当前 `AppDatabase` 为 `version = 2`（`MIGRATION_1_2`）。
+- `rootProject.name` 在 P9 已统一改为 `YifangTimetable`（原 `YiFangtimetable`）。
+- 图片/Excel 真实解析仍为 Mock。
+  - `TimetableMultimodalClient` 接口和 `RepositoryModule` 的 `@Binds` 绑定位置已固化。
+  - 本阶段不实现真实多模态调用，不写死任何 API Key。
+
+## 二、已知问题与待优化项
+
+### 1. Room 版本与「从 1 开始」约定偏差（已在 P4 解决）
+
+- 原现状：`AppDatabase` 为 `version = 2`，`DatabaseModule` 注册 `MIGRATION_1_2`。
+- P4 处理：新库 schema 已扩展 `schedule_periods`、作息方案字段与 `manualCurrentWeek`，`AppDatabase` 调整为 `version = 1`，移除 `MIGRATION_1_2` 及注册；通过清空新包数据重新建库验证，`PRAGMA user_version = 1`，种子数据与 P4 设置读写正常。
+
+### 2. 本地单元测试执行失败（P9 尝试降级 wrapper，仍为环境阻塞）
+
+- 现状：`testDebugUnitTest` 能完成测试代码编译，但本机 Gradle 9.5 测试进程启动失败：
+  `ClassNotFoundException: worker.org.gradle.process.internal.worker.GradleWorkerMain`。
+- 已验证：`--no-daemon`、`--no-configuration-cache`、切换 JDK 21 后仍失败；`assembleDebug` 正常。
+- P9 尝试：将 wrapper 临时切到 `gradle-8.11.1-bin.zip`（官方校验值一致，缓存于 `~/.gradle/wrapper/dists/gradle-8.11.1-bin`），`gradlew --version` 可识别 8.11.1；但执行 `testDebugUnitTest` / `help` 在 Gradle Kotlin DSL 脚本编译阶段失败 `IllegalArgumentException: 25.0.3`（8.11.1 内置 Kotlin 2.0.20 不兼容 `gradle-daemon-jvm.properties` 指定的 JVM 25.0.3，且项目使用 AGP 9.3.0）。为避免破坏可构建状态，已恢复 `gradle-9.5.0-bin.zip` + 原 SHA-256。
+- 结论：`testDebugUnitTest` 属环境/工具链阻塞，`WeekPatternTest`、`CsvTimetableParserTest` 测试源码保留未删；相关逻辑继续以模拟器实测为准。
+- 日志：`screenshots/p9_wrapper811_version_final.log`、`p9_unit_test_wrapper811.log`、`p9_wrapper811_stacktrace.log`、`p9_unit_test_gradle950.log`。
+- 后续优化方向：在匹配 AGP 9.3.0 的 Gradle 9.x + JDK 25 环境中排查测试 worker classpath / `GradleWorkerMain` 加载问题（或升级 AGP/Gradle 到官方匹配组合），恢复单元测试执行。
+
+### 3. 图片与 Excel 真实解析尚未接入
+
+- 现状：
+  - 图片解析返回预置 Mock 课程。
+  - XLS/XLSX 解析返回预置 Mock 课程。
+  - CSV 已真实读取并支持 UTF-8 / GBK。
+- 后续优化方向：实现真实 `TimetableMultimodalClient`，在 `RepositoryModule` 替换 Mock 绑定；凭据通过 `BuildConfig`、本地安全配置或自有后端下发，不写死源码。
+
+### 4. Excel 复杂格式解析能力有限
+
+- 现状：暂无真实 XLS/XLSX 解析实现，因此合并单元格、多工作表、复杂表头、公式单元格等场景尚不支持。
+- 后续优化方向：接入真实 Excel 解析后补充对应测试样例与错误提示。
+
+### 5. 工程名模板名（P9 已解决）
+
+- 原现状：`settings.gradle.kts` 中 `rootProject.name = "YiFangtimetable"`。
+- P9 处理：已改为 `"YifangTimetable"`，`gradlew projects` 输出 `Root project 'YifangTimetable'`；仅 IDE 工程标题变化，不影响应用名与包名。
+
+### 6. 旧包应用仍可能残留在测试设备
+
+- 现状：模拟器上仍可能同时存在旧包 `com.example.yifangtimetable` 与旧数据库。
+- 影响：旧包仅作为历史测试安装残留，新包不会读取其数据；属于预期行为。
+- 后续优化方向：测试设备可按需卸载旧包；应用代码不增加任何兼容逻辑。
+
+### 7. 自定义周次解析边界
+
+- 现状：自定义周次支持 1–30、逗号/空格等分隔并自动去重排序；输入超出范围或非数字时在编辑弹窗中报错。
+- 后续优化方向：如需支持「1-4,6,8-10」这类区间混合写法，再扩展解析规则；本阶段保持当前简洁格式。
+
+### 8. 去重按当前课表维度匹配
+
+- 现状：去重键包含 `profileId`，只在当前课表内判断重复；不同课表之间允许存在相同课程。
+- 后续优化方向：如产品需要跨课表全局查重，再调整查询范围与 UI 提示；当前保持按课表隔离。
+
+### 9. 学期管理入口仅覆盖当前激活学期（P4 已知限制）
+
+- 现状：P4 的「学期设置」编辑的是 `SemesterDao.observeActive()` 返回的当前激活学期；种子里的第二学期仅作为多学期数据存在，尚无切换激活学期、新建/删除学期的 UI。
+- 影响：多学期切换需后续迭代补足；当前周次、单双周、开学前/学期结束边界与手动覆盖已完整可用。
+- 后续优化方向：在 `feature/settings` 增加学期列表与激活切换，保持 `SemesterRepository` Flow 不变。
+
+### 10. 提醒页实现状态（P4 占位，P6 已实现）
+
+- 现状：P5 已实现 `TodayScreen` 的今日时间轴与周视图；P6 已实现 `ReminderScreen` 的作业提醒、课前提醒、权限提示与测试提醒入口；P7 已实现 `PermissionGuideScreen` 应用内权限引导页，并接入设置页与提醒页。
+- 后续优化方向：P9 可统一处理主题/依赖清理等遗留工程项。
+
+### 11. 周视图重叠课程未做分栏（P5 已知限制）
+
+- 现状：周视图按星期/节次绝对定位课程块；若同一天同一节次存在多门课程（重叠时间段），课程块会在网格中相互覆盖。
+- 后续优化方向：为重叠课程计算 lane 分栏宽度，或点击空白处/重叠课程弹出课程选择列表；当前种子数据无重叠，未在本阶段扩展。
+
+### 12. 早读/晚读/晚自习暂不承载课程（P5 已知限制）
+
+- 现状：P4 作息方案将早读、晚读、晚自习单独归类，但现有 `TimeSlot` 仅使用 `startPeriod`/`endPeriod`（1–24 常规节次），没有分类字段，因此 Today 时间轴与周视图只渲染常规节次内的课程。
+- 后续优化方向：如产品需要为早/晚读排课，再扩展 `TimeSlot` 的分类/节次关联并在导入与设置中同步；本阶段不臆造字段。
+
+### 13. 今日状态与倒计时刷新为 20 秒级（P5 已知限制）
+
+- 现状：`TodayViewModel` 每 20 秒刷新一次设备本地时间，用于更新正在上课/下一节高亮与「距离下节课还有 X 分钟」；进入页面时会立即刷新。
+- 影响：跨节次边界或倒计时数字最多延迟约 20 秒变化；分钟级展示可接受。
+- 后续优化方向：如需精确到秒，可改为对齐分钟边界或更短周期，并配合 Lifecycle 暂停后台刷新。
+
+### 14. 周视图窄列文本自动截断（P5 已知限制）
+
+- 现状：周视图一列约 1/7 屏宽，课程块内教室名称在部分设备上会以省略号截断（如「教学楼 A-2...」）；课程名、节次/时间与完整教室/教师信息可在点击后的详情弹窗查看。
+- 后续优化方向：可在窄屏隐藏楼栋前缀只显示教室编号，或通过周视图横向滚动/放大模式提升可读性；本阶段保持 7 列完整周视图。
+
+### 15. 作业提醒未绑定具体学期（P6 已知限制）
+
+- 现状：按 P6 指定字段，`ReminderTask` 只保存 `title/targetWeek/targetWeekday/offsetDays/remindTime/enabled/courseId`，没有 `semesterId` 字段；计算触发日期时使用当前激活学期的 `startDateEpochDay`。
+- 影响：切换激活学期后，同一作业提醒的触发日期会随新学期的开学日期重新计算；暂不支持为不同学期分别保存同一作业的触发规则。
+- 当前校验：作业目标周次 1–30、目标星期 1–7、提前天数 0–30（UI 校验 0–30，日期计算器要求非负）；不强制把目标周次限制在当前学期 `totalWeeks` 内，触发日期按 epochDay 纯日期加减自然跨月/跨周/学年；触发日早于今天或触发时刻已过的规则标「已过期」并跳过 AlarmManager 调度。
+- 后续优化方向：如产品需要跨学期并存，再为 `ReminderTask` 增加 `semesterId` 与迁移；本阶段不臆造字段。
+
+### 16. 多偏移分组键基于既有字段（P6 已知限制）
+
+- 现状：同一任务的多个 `offsetDays` 以多行 `ReminderTask` 存储，UI 按 `(title, targetWeek, targetWeekday, remindTime, courseId)` 分组展示；没有独立 taskGroupId。
+- 影响：若用户通过其他方式写入相同上述组合的不同规则，会被视为同一任务组；编辑时按该组整体保存并复用/增删行。
+- 后续优化方向：如需严格的组 ID 语义，可在后续 schema 升级增加分组字段。
+
+### 17. 课程课前提醒每门课仅一条（P6 已知限制）
+
+- 现状：`CourseReminder` 以 `courseId` 唯一索引约束，每门课程一条提醒规则、一个 `offsetMinutes`（0–1440）。
+- 课程开始时间只从当前生效作息方案的常规节次 `startPeriod` 开始时间推算；早读/晚读/晚自习不承载课程（同 P5 限制），当前日期无生效作息方案时不调度课程提醒。
+- 后续优化方向：如需同课程多偏移/多条提醒，可移除唯一索引并扩展 UI 分组；本阶段保持简洁单条语义。
+
+### 18. 精确闹钟权限与 P7 权限引导页（P7 已实现，仍有平台限制）
+
+- 现状：Android 12+ 无 `SCHEDULE_EXACT_ALARM` 权限时自动降级为 `setAndAllowWhileIdle`；P7 新增 `feature/settings/PermissionGuideScreen` 与 `PermissionChecker`，集中展示通知、精确闹钟、电池优化、自启动状态并提供系统设置入口；提醒页横幅已改为跳转应用内权限引导页。
+- 实测：降级模式下 AlarmManager 窗口约 +22 分钟；授予权限后同一作业闹钟 `window=0 exactAllowReason=permission`。
+- 平台限制：自启动状态无法通过公开 API 检测，固定显示「系统不支持自动检测」并给出厂商引导；厂商组件不可解析时回退应用详情页。电池优化按钮打开系统电池优化列表，需要用户手动选择「一方课表」；未声明 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 权限。
+- 后续优化方向：如需更细的厂商自启动状态或直达弹窗，再评估机型适配与额外权限声明。
+
+### 19. WorkManager 兜底周期与补发窗口（P6 已知限制）
+
+- 现状：`ReminderFallbackWorker` 以 WorkManager 最小周期 15 分钟（flex 5 分钟）运行；`performFallbackCheck` 只补发最近 30 分钟内应触发且未投递的提醒，然后重建 AlarmManager 调度。
+- 已投递去重使用 SharedPreferences 键 `homework_<id>_<triggerAt>` / `course_<id>_<triggerAt>`，保留 7 天；清空应用数据会重置。
+- 未添加 `BOOT_COMPLETED` Receiver：系统重启后 AlarmManager 清除，依赖 WorkManager 持久任务下一次执行或用户打开 App 时 `Application` 重建闹钟。
+- 注意：当天已过时刻的作业会在 UI 标「已过期」并跳过 AlarmManager 调度；若该触发时刻仍在最近 30 分钟窗口内，WorkManager 兜底可能按错过提醒补发一次（实测 `Falklb` 13:20 用例）；更早的触发不会补发。
+
+### 20. Room 版本由 1 升至 2（P6 架构变更）
+
+- 现状：P6 扩展 `reminder_tasks` 与 `course_reminders` 两张表，`AppDatabase` 由 `version = 1` 升至 `version = 2`，提供 `AppDatabaseMigrations.MIGRATION_1_2`。
+- 已验证：从 P5 的 v1 数据库升级后保留全部种子数据（semesters=2, schedule_profiles=3, schedule_periods=41, courses=3, time_slots=6），新表为空，`PRAGMA user_version = 2`，`foreign_key_check` 为空；新安装直接建 v2 库并 seed。
+- 说明：这是 P4 建库后第一次正常 schema 升级，后续新增表继续走 Migration 递增版本。
+
+### 21. 通知渠道与系统来源名语言差异（P6 已知限制）
+
+- 现状：通知标题与正文统一以「一方课表」自称；通知渠道在 `YifangTimetableApplication.onCreate()` 中创建，分为 `作业提醒`（`homework_reminders`）和 `课前提醒`（`course_reminders`）。
+- 系统通知面板的来源 App 名跟随系统语言：中文显示「一方课表」，英文 locale 显示 `Yifang Timetable`（来自 `values-en/strings.xml`），属预期行为。
+- 作业提醒通知正文当前为「作业提醒：{标题}（《课程》）」，未提供自定义提醒文案字段；课程提醒正文为「一方课表提醒：下一节《课程》在 {教室}，记得带好课本」，与标题「一方课表」保持一致。
+
+### 22. 权限引导页状态刷新方式（P7 已知限制）
+
+- 现状：`PermissionChecker` 在 `PermissionGuideViewModel` 初始化、页面 `ON_RESUME`、顶部「刷新」按钮以及从系统页面返回时重新采集快照；不会持续监听系统权限变更。
+- 通知权限在 Android 13+ 首次点击「去设置」会请求 `POST_NOTIFICATIONS` 运行时权限；若用户拒绝且系统不再弹出授权框，同一页面会话中后续点击会跳转系统通知设置。
+- 每个权限项的状态与说明均在 ViewModel/PermissionChecker 中生成，Composable 不直接调用系统权限检查 API；Composable 仅负责承载 `RequestPermission` launcher。
+- 自启动状态固定为「系统不支持自动检测」，按 `Build.MANUFACTURER` 给出小米/红米、华为/荣耀、OPPO/一加/realme、vivo/iQOO、三星等引导文案；模拟器（Google）等无厂商入口时回退应用详情页。
+
+### 23. 权限引导页测试入口行为（P7 已知限制）
+
+- 发送测试通知复用 `ReminderNotificationBuilder.showTestReminder()`，标题「一方课表」，正文「测试提醒：通知链路正常，点按可返回一方课表」；通知权限未开启时不会发送，并在页面给出提示。
+- 测试精确闹钟复用 P6 的 `ReminderScheduler.scheduleTestReminder(delayMillis = 5000)` 与请求码 `999999`；重复点击会替换同一个测试闹钟 / 测试通知，不会写入 `reminder_tasks` 或 `course_reminders`。
+- 测试精确闹钟在无精确闹钟权限时仍会安排，但会走 `setAndAllowWhileIdle` 降级并在页面文案中明确提示。
+- 权限页复用 `androidx.compose.ui.platform.LocalLifecycleOwner`，与现有 ReminderScreen 一致，存在已弃用警告但不影响编译与运行。
+
+### 24. P8 今日课程数据供给与 Wear Data Layer 限制
+
+- 现状：`data/payload/` 已实现 `TodayCoursesPayloadProvider`、`TodayCoursesDataStoreWriter`、`TodayCoursesWearDataLayerSync`、`TodayCoursesPayloadCoordinator` 和 `TodayCoursesMidnightWorker`；由 `SemesterRepository` / `ScheduleProfileRepository` / `CourseRepository` / `TimeSlotRepository` 的 Flow 驱动，写入 DataStore key `today_courses_json` 并同步 Wear OS Data Layer `/today_courses`。
+- 字段约定：JSON 字段为 `date`（`yyyy-MM-dd`）、`weekday`（1=周一…7=周日）、`currentWeek`（无学期/未开学/学期结束为 `null`）、`courses[name,startTime,endTime,room,periodIndex]`；`periodIndex` 取起始节次（1-based），`room` 为空时写空字符串；`startTime/endTime` 由 P4 当前作息常规节次推算。
+- 去重：payload 内按 P3 去重键（课程名规范化 + weekday + startPeriod + endPeriod + 规范化 weekPattern）去重，同一键保留 slotId 最小的一条；不改数据库中的「保留两者」数据。
+- Wear 限制：当前模拟器无 Wear OS 设备且无 Wear OS 手机侧 Play services 模块（日志 `Wearable.API is not available on this device`），已验证无连接时待补推标记（`wear_pending_push`、`wear_pending_json`、`wear_pending_updated_at`）落盘；DataMap 在真实手表端接收未做端到端验证。待补推仅在下一次同步触发（仓库变更 / 应用启动 / 跨天 Worker）时重试，未监听节点连接事件即时补推；推送使用 `PutDataRequest.setUrgent()`。
+- 实测：第 16 周周四初始 `courses=[]`；手动覆盖第 15 周后 payload 变为 `大学英语 13:30–15:10 room=教学楼 B-105 periodIndex=7`；单节时长改为 50 分钟后重算为 `14:00–15:50`；恢复后手动导入 `P8Test` 触发 `08:00–09:40 Room101 periodIndex=1`；跨天测试临时将模拟器时间设为 2026-12-25 00:01 并强制运行 WorkManager 任务，payload 重写为 `date=2026-12-25 weekday=5 数据结构 11:40–13:20 room=实验楼 C-302 periodIndex=5`。测试后已恢复系统时间并清理测试数据。
+- 后续优化方向：接入真实 Wear OS 设备验证 DataMap 接收与 `updatedAt`；可增加节点连接监听或独立补推 Worker；若产品需要手表端展示教师/结束节次等，再扩展 JSON 字段需同步修改手表消费端。
+
+### 25. P8 跨天 Worker 调度窗口（P8 已知限制）
+
+- 现状：`TodayCoursesMidnightScheduler` 使用 WorkManager 24 小时周期任务，首次 `initialDelay` 为下一个本地午夜后 5 秒，`ExistingPeriodicWorkPolicy.KEEP`；`TodayCoursesMidnightWorker` 重算当日 payload 并重写 DataStore 与 Data Layer。
+- 平台限制：WorkManager 触发时间受系统调度、Doze 与省电策略影响，不保证午夜整点；时区/夏令时变化后周期可能相对本地午夜漂移。进程存活时 Provider 内置午夜定时 Flow 会在本地跨天后即时重算，作为应用内兜底。
+- 验证边界：已通过 `cmd jobscheduler run -f -n androidx.work.systemjobscheduler com.yifang.timetable <jobId>` 强制触发 Worker 验证跨天重算链路；进程被系统杀死后的 WorkManager 冷启动路径未在模拟器上单独强制验证，代码使用与 `ReminderFallbackWorker` 相同的 Hilt `EntryPointAccessors` 模式。
+
+### 26. P9 全量 JSON 备份与导入的当前语义（含已知限制）
+
+- 备份协议：`feature/settings/export/model/BackupModels.kt` 定义 `TimetableBackup(schemaVersion = 1, exportedAt, semesters, scheduleProfiles, schedulePeriods, courses, timeSlots, reminderTasks, courseReminders)`，覆盖 7 张业务表；`BackupJsonCodec` 先校验顶层 schemaVersion=1、exportedAt、7 个数组字段，再校验字段/外键/范围/重复 ID/周模式；`TimetableBackupRepository` 通过 SAF `CreateDocument`/`OpenDocument` + ContentResolver 读写，不写死外部路径。
+- 导入合并：学期按 `(name, startDateEpochDay, totalWeeks)` 匹配复用/更新或新增，备份含生效学期时重置唯一 active；作息方案按 `(semesterId, name, 起止日期, 单节时长, 课间, 总节数)` 匹配，匹配则覆盖 periods，新增则插入；课程按 P3.5 去重键比对，重复项默认跳过，可选跳过/覆盖/保留两者；作业提醒按业务字段去重后插入并映射 courseId；课前提醒按目标课程 upsert。
+- 已知限制（用户可感知已写入关于页「已知限制」）：
+  - 旧包 `com.example.yifangtimetable` 不自动迁移，且旧包没有 JSON 导出入口；若旧包无导出功能，只能在新版重新录入或通过 CSV/手动导入重建课表（关于页与备份页已有说明）。
+  - 导入预览只逐条展示课程重复项；学期/作息方案/提醒规则的冲突由合并规则自动处理，不逐项让用户确认；备份中 active 学期/作息标记会按备份恢复，可能改变当前生效方案。
+  - 重复的作业/课前提醒会静默跳过，结果只汇总新增数量，不列出被跳过的提醒明细。
+  - 备份读取上限 10 MB，仅 UTF-8；无导入/导出进度条；导出成功展示完整 content URI 可能较长。
+  - 旧版本或未知 schemaVersion 会明确报错且不进入预览。
+- 后续优化方向：按需增加学期/作息/提醒冲突预览与开关、跳过明细列表、大文件分块进度；真实 Wear DataLayer 端到端验证仍沿用 #24 未闭合。
+
+### 27. P9 设置页收口与已知限制入口
+
+- 设置页 6 个快速入口（通知管理、作息方案切换、学期设置、权限引导、课表 JSON 导出/导入、关于）与底部四 Tab 保持不变；作息方案卡片直接切换 `isActive`，Today/Reminder 通过已有 Flow 刷新。
+- 关于页展示「一方课表 / Yifang Timetable / 一方课表，你的课表与提醒中心 / 版本 1.0 / 包名」，「已知限制」页面列 6 条用户可懂说明：旧包不自动迁移、图片/Excel 真实解析待接入、早读/晚读/晚自习暂不承载课程、周视图重叠课程未分栏、作业提醒未绑定学期、每门课仅一条课前提醒；并补充多学期切换 UI 暂未开放。
+- 权限页测试精确闹钟文案已修正为与真实通知标题一致（标题统一「一方课表」）；测试通知与测试精确闹钟复用同一通知 ID，点击后者会覆盖测试通知。
