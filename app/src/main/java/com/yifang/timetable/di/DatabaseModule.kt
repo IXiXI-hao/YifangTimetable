@@ -6,6 +6,7 @@ import com.yifang.timetable.data.local.AppDatabase
 import com.yifang.timetable.data.local.AppDatabaseMigrations
 import com.yifang.timetable.data.local.CourseDao
 import com.yifang.timetable.data.local.CourseReminderDao
+import com.yifang.timetable.data.local.HomeworkNoteDao
 import com.yifang.timetable.data.local.ReminderTaskDao
 import com.yifang.timetable.data.local.SchedulePeriodDao
 import com.yifang.timetable.data.local.ScheduleProfileDao
@@ -33,6 +34,7 @@ object DatabaseModule {
         AppDatabaseMigrations.MIGRATION_1_2,
         AppDatabaseMigrations.MIGRATION_2_3,
         AppDatabaseMigrations.MIGRATION_3_4,
+        AppDatabaseMigrations.MIGRATION_4_5,
     ).build()
 
     @Provides
@@ -59,4 +61,8 @@ object DatabaseModule {
     @Provides
     fun provideCourseReminderDao(database: AppDatabase): CourseReminderDao =
         database.courseReminderDao()
+
+    @Provides
+    fun provideHomeworkNoteDao(database: AppDatabase): HomeworkNoteDao =
+        database.homeworkNoteDao()
 }

@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -20,12 +18,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -65,10 +60,7 @@ fun ScheduleScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        TopBar(
-            state = state,
-            onAdd = { viewModel.onEvent(ScheduleEvent.AddClicked) },
-        )
+        TopBar()
 
         state.message?.let { message ->
             MessageBar(
@@ -175,10 +167,7 @@ private fun MessageBar(
 }
 
 @Composable
-private fun TopBar(
-    state: ScheduleUiState,
-    onAdd: () -> Unit,
-) {
+private fun TopBar() {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -189,11 +178,6 @@ private fun TopBar(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
         )
-        PillOutlinedButton(onClick = onAdd) {
-            Icon(Icons.Default.Add, contentDescription = "添加")
-            Spacer(Modifier.width(8.dp))
-            Text("添加")
-        }
     }
 }
 
@@ -245,6 +229,21 @@ private fun ScheduleBody(
                 onBlockClick = { detail ->
                     onEvent(ScheduleEvent.BlockClicked(detail.courseId, detail.slotId))
                 },
+                onCellTap = { day, period ->
+                    onEvent(ScheduleEvent.CellTapped(day, period))
+                },
+                onSelectionEnd = { day, start, end ->
+                    onEvent(ScheduleEvent.DraftForSelection(day, start, end))
+                },
+            )
+        }
+
+        item {
+            Text(
+                "点空白格添加，长按拖动可连续多节",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
             )
         }
     }
@@ -370,6 +369,11 @@ private fun GuideCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                "也可以直接点下方空白格添加，长按拖动可连续多节",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillTonalButton(onClick = onImportClick) {
                     Text("导入课表")
@@ -422,7 +426,7 @@ private fun PhasePlaceholder(
                 )
                 if (state.showImportEntry) {
                     Text(
-                        text = "新学期还没有课程，可以先导入一份课表，或点右上角「＋ 添加」。",
+                        text = "新学期还没有课程，可以先导入一份课表，也可以直接点下方空白格添加。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,

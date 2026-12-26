@@ -350,6 +350,9 @@ private fun PreviewSummaryCard(preview: BackupImportPreview) {
                     hint = "作业 ${counts.reminderTasks} · 课前 ${counts.courseReminders}",
                 )
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SummaryStat("备注", "${counts.homeworkNotes} 条", Modifier.weight(1f))
+            }
             Text(
                 "节次 ${counts.schedulePeriods} 条 · 课程时间段 ${counts.timeSlots} 条 · 重复课程 ${preview.duplicateCount} 门",
                 style = MaterialTheme.typography.bodySmall,

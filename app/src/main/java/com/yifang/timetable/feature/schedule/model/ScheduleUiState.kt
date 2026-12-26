@@ -67,7 +67,13 @@ sealed interface ScheduleEvent {
 
     data object BackToCurrentWeek : ScheduleEvent
 
-    data object AddClicked : ScheduleEvent
+    data class CellTapped(val dayOfWeek: Int, val period: Int) : ScheduleEvent
+
+    data class DraftForSelection(
+        val dayOfWeek: Int,
+        val startPeriod: Int,
+        val endPeriod: Int,
+    ) : ScheduleEvent
 
     data class BlockClicked(val courseId: Long, val slotId: Long) : ScheduleEvent
 

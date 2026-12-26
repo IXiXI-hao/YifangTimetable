@@ -13,8 +13,10 @@ import com.yifang.timetable.data.local.ScheduleProfileEntity
 import com.yifang.timetable.data.local.SemesterEntity
 import com.yifang.timetable.data.local.TimeSlotEntity
 import com.yifang.timetable.data.model.DuplicateResolution
+import com.yifang.timetable.data.model.HomeworkNote
 import com.yifang.timetable.data.model.NormalizedWeekPattern
 import com.yifang.timetable.data.model.WeekType
+import com.yifang.timetable.data.repository.HomeworkNoteRepository
 import com.yifang.timetable.feature.settings.export.model.BACKUP_SCHEMA_VERSION
 import com.yifang.timetable.feature.settings.export.model.BackupCourse
 import com.yifang.timetable.feature.settings.export.model.BackupCoursePreview
@@ -25,6 +27,7 @@ import com.yifang.timetable.feature.settings.export.model.BackupExportResult
 import com.yifang.timetable.feature.settings.export.model.BackupImportDraft
 import com.yifang.timetable.feature.settings.export.model.BackupImportPreview
 import com.yifang.timetable.feature.settings.export.model.BackupImportResult
+import com.yifang.timetable.feature.settings.export.model.BackupHomeworkNote
 import com.yifang.timetable.feature.settings.export.model.BackupReminderTask
 import com.yifang.timetable.feature.settings.export.model.BackupSchedulePeriod
 import com.yifang.timetable.feature.settings.export.model.BackupScheduleProfile
@@ -58,6 +61,7 @@ interface TimetableBackupRepository {
 class OfflineTimetableBackupRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val database: AppDatabase,
+    private val homeworkNoteRepository: HomeworkNoteRepository,
 ) : TimetableBackupRepository {
 
     private val contentResolver get() = context.contentResolver
@@ -111,6 +115,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
         val profileIdMap = importProfiles(backup, semesterIdMap)
         val courseStats = importCourses(backup, profileIdMap, resolutions)
         val reminderStats = importReminders(backup, courseStats.courseIdMap)
+        importHomeworkNotes(backup)
 
         BackupImportResult(
             coursesAdded = courseStats.added,
@@ -205,6 +210,17 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 enabled = row.enabled,
             )
         }
+        val notes = homeworkNoteRepository.getAll().map { row ->
+            BackupHomeworkNote(
+                id = row.id,
+                courseName = row.courseName,
+                noteDateEpochDay = row.noteDateEpochDay,
+                content = row.content,
+                remindAtEpochMillis = row.remindAtEpochMillis,
+                createdAtMillis = row.createdAtMillis,
+                updatedAtMillis = row.updatedAtMillis,
+            )
+        }
         return TimetableBackup(
             schemaVersion = BACKUP_SCHEMA_VERSION,
             exportedAt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.ROOT).format(Date(nowMillis)),
@@ -215,6 +231,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
             timeSlots = slots,
             reminderTasks = tasks,
             courseReminders = courseReminders,
+            homeworkNotes = notes,
         )
     }
 
@@ -355,6 +372,7 @@ class OfflineTimetableBackupRepository @Inject constructor(
                 timeSlots = backup.timeSlots.size,
                 reminderTasks = backup.reminderTasks.size,
                 courseReminders = backup.courseReminders.size,
+                homeworkNotes = backup.homeworkNotes?.size ?: 0,
             ),
             courses = previewCourses,
         )
@@ -700,6 +718,26 @@ class OfflineTimetableBackupRepository @Inject constructor(
         return ReminderImportStats(
             tasksAdded = tasksAdded,
             courseRemindersSaved = courseRemindersSaved,
+        )
+    }
+
+    private suspend fun importHomeworkNotes(backup: TimetableBackup) {
+        val notes = backup.homeworkNotes ?: return
+        val nameToId = courseDao.getAll().associate { normalizeName(it.name) to it.id }
+        homeworkNoteRepository.replaceAll(
+            notes.map { row ->
+                HomeworkNote(
+                    id = 0,
+                    courseId = nameToId[normalizeName(row.courseName)],
+                    courseName = row.courseName.trim(),
+                    noteDateEpochDay = row.noteDateEpochDay,
+                    content = row.content,
+                    imagePaths = null,
+                    remindAtEpochMillis = row.remindAtEpochMillis,
+                    createdAtMillis = row.createdAtMillis,
+                    updatedAtMillis = row.updatedAtMillis,
+                )
+            },
         )
     }
 

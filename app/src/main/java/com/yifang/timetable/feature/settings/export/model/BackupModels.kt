@@ -17,6 +17,18 @@ data class TimetableBackup(
     val timeSlots: List<BackupTimeSlot> = emptyList(),
     val reminderTasks: List<BackupReminderTask> = emptyList(),
     val courseReminders: List<BackupCourseReminder> = emptyList(),
+    val homeworkNotes: List<BackupHomeworkNote>? = null,
+)
+
+@Serializable
+data class BackupHomeworkNote(
+    val id: Long = 0,
+    val courseName: String,
+    val noteDateEpochDay: Long,
+    val content: String? = null,
+    val remindAtEpochMillis: Long? = null,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long,
 )
 
 @Serializable
@@ -108,6 +120,7 @@ data class BackupCounts(
     val timeSlots: Int,
     val reminderTasks: Int,
     val courseReminders: Int,
+    val homeworkNotes: Int = 0,
 ) {
     val reminderRules: Int get() = reminderTasks + courseReminders
 }

@@ -181,8 +181,12 @@ class ScheduleViewModel @Inject constructor(
 
             ScheduleEvent.BackToCurrentWeek -> selectedWeekOverrideFlow.value = null
 
-            ScheduleEvent.AddClicked -> {
-                editorDraftFlow.value = ScheduleEditorDraft()
+            is ScheduleEvent.CellTapped -> {
+                editorDraftFlow.value = newDraft(event.dayOfWeek, event.period, event.period)
+            }
+
+            is ScheduleEvent.DraftForSelection -> {
+                editorDraftFlow.value = newDraft(event.dayOfWeek, event.startPeriod, event.endPeriod)
             }
 
             is ScheduleEvent.BlockClicked -> openEditorFor(event.courseId, event.slotId)
@@ -203,6 +207,20 @@ class ScheduleViewModel @Inject constructor(
 
             ScheduleEvent.MessageDismissed -> messageFlow.value = null
         }
+    }
+
+    private fun newDraft(dayOfWeek: Int, startPeriod: Int, endPeriod: Int): ScheduleEditorDraft {
+        val maxPeriod = currentSnapshot().current?.periods?.maxOfOrNull { it.periodNumber ?: 0 } ?: 24
+        val lo = startPeriod.coerceIn(1, maxPeriod)
+        val hi = endPeriod.coerceIn(1, maxPeriod)
+        val totalWeeks = uiState.value.totalWeeks.coerceIn(1, 30)
+        return ScheduleEditorDraft(
+            dayOfWeek = dayOfWeek.coerceIn(1, 7),
+            startPeriod = minOf(lo, hi),
+            endPeriod = maxOf(lo, hi),
+            startWeek = 1,
+            endWeek = totalWeeks,
+        )
     }
 
     private fun openEditorFor(courseId: Long, slotId: Long) {

@@ -28,12 +28,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.yifang.timetable.data.repository.HomeworkImageStore
 import com.yifang.timetable.feature.today.components.CourseDetailDialog
+import com.yifang.timetable.feature.today.components.NoteEditorDialog
+import com.yifang.timetable.feature.today.components.NoteItemCard
 import com.yifang.timetable.feature.today.components.TodayCourseCard
 import com.yifang.timetable.feature.today.components.TodayEmptyCard
+import com.yifang.timetable.feature.today.model.TodayCourseStatus
 import com.yifang.timetable.feature.today.model.TodayEvent
 import com.yifang.timetable.feature.today.model.TodayScreenPhase
 import com.yifang.timetable.feature.today.model.TodayUiState
+import com.yifang.timetable.ui.components.PillOutlinedButton
 
 @Composable
 fun TodayScreen(
@@ -59,6 +64,13 @@ fun TodayScreen(
     ) {
         TodayHeader(state = state)
 
+        state.message?.let { message ->
+            MessageBanner(
+                message = message,
+                onDismiss = { viewModel.onEvent(TodayEvent.MessageConsumed) },
+            )
+        }
+
         when {
             state.isLoading -> TodayLoadingContent(modifier = Modifier.weight(1f))
 
@@ -69,6 +81,7 @@ fun TodayScreen(
 
             else -> TodayAgendaList(
                 state = state,
+                imageStore = viewModel.imageStore,
                 onEvent = viewModel::onEvent,
                 modifier = Modifier.weight(1f),
             )
@@ -80,6 +93,36 @@ fun TodayScreen(
             detail = detail,
             onDismiss = { viewModel.onEvent(TodayEvent.DismissDetail) },
         )
+    }
+
+    if (state.noteEditor != null) {
+        NoteEditorDialog(viewModel = viewModel)
+    }
+}
+
+@Composable
+private fun MessageBanner(message: String, onDismiss: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+            PillOutlinedButton(onClick = onDismiss, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp)) {
+                Text("知道了", style = MaterialTheme.typography.labelMedium)
+            }
+        }
     }
 }
 
@@ -191,6 +234,7 @@ private fun TodayPhaseContent(
 @Composable
 private fun TodayAgendaList(
     state: TodayUiState,
+    imageStore: HomeworkImageStore,
     onEvent: (TodayEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -215,9 +259,35 @@ private fun TodayAgendaList(
                 items = state.todayCourses,
                 key = { it.detail.slotId },
             ) { item ->
+                val noteClick = if (item.status == TodayCourseStatus.ONGOING && !item.detail.isCustom) {
+                    { onEvent(TodayEvent.NoteEntryClicked(item.detail)) }
+                } else {
+                    null
+                }
                 TodayCourseCard(
                     item = item,
-                    onClick = { onEvent(TodayEvent.CourseClicked(item.detail)) },
+                    onClick = noteClick ?: { onEvent(TodayEvent.CourseClicked(item.detail)) },
+                    noteClick = noteClick,
+                )
+            }
+        }
+
+        if (state.todayNotes.isNotEmpty()) {
+            item(key = "notes_header") {
+                Text(
+                    text = "今日作业 · 备注",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            items(
+                items = state.todayNotes,
+                key = { it.id },
+            ) { note ->
+                NoteItemCard(
+                    note = note,
+                    imageStore = imageStore,
+                    onClick = { onEvent(TodayEvent.NoteOpened(note)) },
                 )
             }
         }

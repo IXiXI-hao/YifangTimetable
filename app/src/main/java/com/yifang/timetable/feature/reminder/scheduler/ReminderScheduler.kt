@@ -8,6 +8,7 @@ enum class ReminderKind {
     HOMEWORK,
     COURSE,
     TEST,
+    HOMEWORK_NOTE,
 }
 
 data class ReminderDispatch(
@@ -21,6 +22,7 @@ data class ScheduleResult(
     val scheduledCourseCount: Int,
     val skippedExpiredCount: Int,
     val exactAlarmUsed: Boolean,
+    val scheduledNoteCount: Int = 0,
 )
 
 interface ReminderScheduler {

@@ -4,13 +4,14 @@
 
 ## 项目简介
 
-「一方课表」是一款 Android 课程表与提醒应用，包名 `com.yifang.timetable`，当前完成 P1–P12（v1.3.0）：
+「一方课表」是一款 Android 课程表与提醒应用，包名 `com.yifang.timetable`，当前完成 P1–P14（v1.5.0）：
 
 - 课表导入：图片、Excel/CSV、手动录入，带预览校验与重复处理
 - 作息与学期：多套作息方案、单双周、自动/手动周次
 - 今日极简视图：今日课程/日程列表、正在上课/下一节高亮、课程详情
-- 课表整周视图：整周一屏网格、周导航、回到当前周、课程/日程直接新增、编辑与删除
-- 提醒：作业提醒、课前提醒、精确闹钟 + WorkManager 补检一次（日程项不进课前提醒）
+- 课表整周视图：整周一屏网格，单击空白格或长按拖动框选连续多节直接添加；点已有块编辑；右上角不再设添加按钮；周导航、回到当前周、删除
+- 今日记一笔：进行中课程可记作业/课堂备注，支持文字 + 最多 4 张图片，一次性提醒
+- 提醒：作业提醒、课前提醒、备注一次性提醒、精确闹钟 + WorkManager 补检一次（日程项不进课前提醒）
 - 权限引导：通知权限、精确闹钟、电池优化/自启动
 - 数据供给：DataStore 今日课程 JSON + Wear OS Data Layer
 - 学期管理：结束学期自动归档、历往学期只读查看、新建新学期、启动页偏好（今日/课表）
@@ -21,7 +22,7 @@
 - Kotlin + Jetpack Compose + Material 3
 - Navigation Compose
 - Hilt
-- Room（version = 4）
+- Room（version = 5）
 - WorkManager、AlarmManager
 - Kotlinx Serialization
 - DataStore

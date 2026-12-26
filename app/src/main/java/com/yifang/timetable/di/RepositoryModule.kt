@@ -1,8 +1,10 @@
 package com.yifang.timetable.di
 
 import com.yifang.timetable.data.repository.CourseRepository
+import com.yifang.timetable.data.repository.HomeworkNoteRepository
 import com.yifang.timetable.data.repository.MockTimetableMultimodalClient
 import com.yifang.timetable.data.repository.OfflineCourseRepository
+import com.yifang.timetable.data.repository.OfflineHomeworkNoteRepository
 import com.yifang.timetable.data.repository.OfflineScheduleProfileRepository
 import com.yifang.timetable.data.repository.OfflineSemesterRepository
 import com.yifang.timetable.data.repository.OfflineTimeSlotRepository
@@ -52,4 +54,9 @@ abstract class RepositoryModule {
     abstract fun bindTimetableBackupRepository(
         impl: OfflineTimetableBackupRepository,
     ): TimetableBackupRepository
+
+    @Binds
+    abstract fun bindHomeworkNoteRepository(
+        impl: OfflineHomeworkNoteRepository,
+    ): HomeworkNoteRepository
 }

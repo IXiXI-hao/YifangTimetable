@@ -1,5 +1,6 @@
 package com.yifang.timetable.feature.today.model
 
+import com.yifang.timetable.data.model.HomeworkNote
 import com.yifang.timetable.data.model.ScheduleTimeFormatter
 import com.yifang.timetable.data.model.SemesterStatus
 import com.yifang.timetable.data.model.WeekType
@@ -125,4 +126,7 @@ data class TodayUiState(
     val minutesUntilNext: Int? = null,
     val todayCoursesSummary: String = "",
     val selectedDetail: CourseDetail? = null,
+    val todayNotes: List<HomeworkNote> = emptyList(),
+    val noteEditor: NoteEditorState? = null,
+    val message: String? = null,
 )

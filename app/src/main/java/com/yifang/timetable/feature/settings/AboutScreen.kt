@@ -86,7 +86,7 @@ fun AboutScreen(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("已知限制", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "旧包迁移、图片/Excel 解析、周视图重叠等 6 项使用说明",
+                            "旧包迁移、图片/Excel 解析、周视图重叠等 11 项使用说明",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -179,6 +179,22 @@ fun KnownLimitationsScreen(onBack: () -> Unit) {
             title = "每门课仅一条课前提醒",
             body = "每门课目前只能保存一条课前提醒，也就是一个提前分钟数，不能同时设置「提前 30 分钟」和「提前 5 分钟」两条。需要多个提醒时，可以改成多条作业提醒。",
         ),
+        KnownLimitItem(
+            title = "备注备份不含图片",
+            body = "导出的 JSON 只保存今日备注的文字与提醒时间，不包含本地图片；从备份恢复后备注图片路径置空，需要重新添加。",
+        ),
+        KnownLimitItem(
+            title = "备注提醒在今日页管理",
+            body = "今日「记一笔」产生的一次性提醒不在提醒页展示和管理；提醒页只管理作业截止提醒与课前提醒。",
+        ),
+        KnownLimitItem(
+            title = "仅进行中课程可记一笔",
+            body = "只有当前正在上课的非日程课程卡片会显示「记一笔」入口；其他状态的课程点按仍是只读详情，不能直接添加备注。",
+        ),
+        KnownLimitItem(
+            title = "备注提醒依赖通知与闹钟权限",
+            body = "备注提醒需要通知权限与精确闹钟权限；未授予对应权限时，一次性提醒可能不送达，请在系统设置中检查。",
+        ),
     )
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -195,7 +211,7 @@ fun KnownLimitationsScreen(onBack: () -> Unit) {
                 }
                 Text("已知限制", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(
-                    "下面只列出日常使用中容易碰到的 7 件事，帮助你判断什么时候需要手动处理。",
+                    "下面只列出日常使用中容易碰到的 11 件事，帮助你判断什么时候需要手动处理。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

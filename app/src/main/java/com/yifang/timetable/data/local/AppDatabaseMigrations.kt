@@ -59,4 +59,28 @@ object AppDatabaseMigrations {
             )
         }
     }
+
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `homework_notes` (
+                    `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    `courseId` INTEGER,
+                    `courseName` TEXT NOT NULL,
+                    `noteDateEpochDay` INTEGER NOT NULL,
+                    `content` TEXT,
+                    `imagePaths` TEXT,
+                    `remindAtEpochMillis` INTEGER,
+                    `createdAtMillis` INTEGER NOT NULL,
+                    `updatedAtMillis` INTEGER NOT NULL,
+                    FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL
+                )
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_homework_notes_courseId` ON `homework_notes` (`courseId`)",
+            )
+        }
+    }
 }

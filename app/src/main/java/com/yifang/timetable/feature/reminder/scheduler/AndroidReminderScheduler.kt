@@ -14,6 +14,7 @@ import com.yifang.timetable.data.model.Semester
 import com.yifang.timetable.data.model.TimeSlot
 import com.yifang.timetable.data.repository.CourseReminderRepository
 import com.yifang.timetable.data.repository.CourseRepository
+import com.yifang.timetable.data.repository.HomeworkNoteRepository
 import com.yifang.timetable.data.repository.ReminderTaskRepository
 import com.yifang.timetable.data.repository.ScheduleProfileRepository
 import com.yifang.timetable.data.repository.SemesterRepository
@@ -32,6 +33,7 @@ class AndroidReminderScheduler @Inject constructor(
     private val scheduleProfileRepository: ScheduleProfileRepository,
     private val courseRepository: CourseRepository,
     private val timeSlotRepository: TimeSlotRepository,
+    private val homeworkNoteRepository: HomeworkNoteRepository,
     private val notificationBuilder: ReminderNotificationBuilder,
     private val preferenceStore: ReminderPreferenceStore,
 ) : ReminderScheduler {
@@ -52,12 +54,26 @@ class AndroidReminderScheduler @Inject constructor(
         preferenceStore.pruneDelivered(now)
         cancelAllScheduledAlarms()
 
-        val semester = semesterRepository.observeActive().first()
-            ?: return ScheduleResult(0, 0, 0, isExactAlarmAllowed())
-
         var scheduledHomework = 0
         var skippedExpired = 0
         var scheduledCourse = 0
+        var scheduledNotes = 0
+
+        // 备注提醒不依赖 active 学期，单独排期
+        val dueNotes = homeworkNoteRepository.getScheduled(now, now + NOTE_FORECAST_MILLIS)
+        for (note in dueNotes) {
+            val triggerAt = note.remindAtEpochMillis ?: continue
+            if (triggerAt <= now) continue
+            scheduleAlarm(
+                requestCode = requestCodeForNote(note.id),
+                triggerAtMillis = triggerAt,
+                dispatch = ReminderDispatch(ReminderKind.HOMEWORK_NOTE, note.id, triggerAt),
+            )
+            scheduledNotes++
+        }
+
+        val semester = semesterRepository.observeActive().first()
+            ?: return ScheduleResult(0, 0, 0, isExactAlarmAllowed(), scheduledNotes)
 
         val tasks = reminderTaskRepository.getAll()
         for (task in tasks) {
@@ -105,6 +121,7 @@ class AndroidReminderScheduler @Inject constructor(
             scheduledCourseCount = scheduledCourse,
             skippedExpiredCount = skippedExpired,
             exactAlarmUsed = isExactAlarmAllowed(),
+            scheduledNoteCount = scheduledNotes,
         )
     }
 
@@ -166,6 +183,15 @@ class AndroidReminderScheduler @Inject constructor(
                 )
                 rescheduleCourseReminder(reminder.id, afterMillis)
             }
+
+            ReminderKind.HOMEWORK_NOTE -> {
+                val note = homeworkNoteRepository.getById(dispatch.reminderId) ?: return
+                if (note.remindAtEpochMillis != dispatch.triggerAtMillis) return
+                val deliveryKey = "homework_note_${note.id}_${dispatch.triggerAtMillis}"
+                if (preferenceStore.wasDelivered(deliveryKey)) return
+                preferenceStore.markDelivered(deliveryKey, System.currentTimeMillis())
+                notificationBuilder.showHomeworkNoteReminder(note)
+            }
         }
     }
 
@@ -173,6 +199,14 @@ class AndroidReminderScheduler @Inject constructor(
         val now = System.currentTimeMillis()
         val lookbackStart = now - FALLBACK_LOOKBACK_MILLIS
         preferenceStore.pruneDelivered(now)
+
+        homeworkNoteRepository.getScheduled(lookbackStart, now).forEach { note ->
+            val triggerAt = note.remindAtEpochMillis ?: return@forEach
+            val deliveryKey = "homework_note_${note.id}_$triggerAt"
+            if (preferenceStore.wasDelivered(deliveryKey)) return@forEach
+            preferenceStore.markDelivered(deliveryKey, now)
+            notificationBuilder.showHomeworkNoteReminder(note)
+        }
 
         val semester = semesterRepository.observeActive().first()
         if (semester != null) {
@@ -330,6 +364,9 @@ class AndroidReminderScheduler @Inject constructor(
     private fun requestCodeForCourse(reminderId: Long): Int =
         REQUEST_CODE_COURSE_BASE + (reminderId % REQUEST_CODE_RANGE).toInt()
 
+    private fun requestCodeForNote(noteId: Long): Int =
+        REQUEST_CODE_NOTE_BASE + (noteId % REQUEST_CODE_RANGE).toInt()
+
     private data class ActiveTimetable(
         val profileWithPeriods: com.yifang.timetable.data.model.ScheduleProfileWithPeriods,
         val courses: List<Course>,
@@ -339,10 +376,12 @@ class AndroidReminderScheduler @Inject constructor(
     companion object {
         private const val REQUEST_CODE_HOMEWORK_BASE = 100_000
         private const val REQUEST_CODE_COURSE_BASE = 200_000
+        private const val REQUEST_CODE_NOTE_BASE = 300_000
         private const val REQUEST_CODE_RANGE = 100_000L
         private const val REQUEST_CODE_TEST = 999_999
         private const val MIN_TEST_DELAY_MILLIS = 1_000L
         private const val RESCHEDULE_GUARD_MILLIS = 1_500L
         private const val FALLBACK_LOOKBACK_MILLIS = 30L * 60 * 1000
+        private const val NOTE_FORECAST_MILLIS = 30L * 24 * 60 * 60 * 1000
     }
 }

@@ -2,6 +2,7 @@ package com.yifang.timetable.data.repository
 
 import com.yifang.timetable.data.local.CourseEntity
 import com.yifang.timetable.data.local.CourseReminderEntity
+import com.yifang.timetable.data.local.HomeworkNoteEntity
 import com.yifang.timetable.data.local.ReminderTaskEntity
 import com.yifang.timetable.data.local.SchedulePeriodEntity
 import com.yifang.timetable.data.local.ScheduleProfileEntity
@@ -9,6 +10,7 @@ import com.yifang.timetable.data.local.SemesterEntity
 import com.yifang.timetable.data.local.TimeSlotEntity
 import com.yifang.timetable.data.model.Course
 import com.yifang.timetable.data.model.CourseReminder
+import com.yifang.timetable.data.model.HomeworkNote
 import com.yifang.timetable.data.model.ReminderTask
 import com.yifang.timetable.data.model.SchedulePeriod
 import com.yifang.timetable.data.model.SchedulePeriodCategory
@@ -167,6 +169,30 @@ internal fun CourseReminder.toEntity() = CourseReminderEntity(
     courseId = courseId,
     offsetMinutes = offsetMinutes,
     enabled = enabled,
+)
+
+internal fun HomeworkNoteEntity.toDomain() = HomeworkNote(
+    id = id,
+    courseId = courseId,
+    courseName = courseName,
+    noteDateEpochDay = noteDateEpochDay,
+    content = content,
+    imagePaths = imagePaths,
+    remindAtEpochMillis = remindAtEpochMillis,
+    createdAtMillis = createdAtMillis,
+    updatedAtMillis = updatedAtMillis,
+)
+
+internal fun HomeworkNote.toEntity() = HomeworkNoteEntity(
+    id = id,
+    courseId = courseId,
+    courseName = courseName,
+    noteDateEpochDay = noteDateEpochDay,
+    content = content,
+    imagePaths = imagePaths,
+    remindAtEpochMillis = remindAtEpochMillis,
+    createdAtMillis = createdAtMillis,
+    updatedAtMillis = updatedAtMillis,
 )
 
 private fun parseCustomWeeks(value: String): List<Int> =

@@ -3,6 +3,8 @@ package com.yifang.timetable.feature.schedule.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,13 +22,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -47,6 +59,8 @@ private val AxisWidth = 34.dp
 fun ScheduleWeekGrid(
     week: WeekViewState,
     onBlockClick: (CourseDetail) -> Unit = {},
+    onCellTap: (dayOfWeek: Int, period: Int) -> Unit = { _, _ -> },
+    onSelectionEnd: (dayOfWeek: Int, startPeriod: Int, endPeriod: Int) -> Unit = { _, _, _ -> },
     readOnly: Boolean = false,
 ) {
     if (week.periods.isEmpty()) {
@@ -134,10 +148,58 @@ fun ScheduleWeekGrid(
                 }
             }
 
+            val density = LocalDensity.current
+            val rowHeightPx = with(density) { rowHeight.toPx() }
+            val haptics = LocalHapticFeedback.current
+            var selection by remember { mutableStateOf<CellSelection?>(null) }
+
+            val gridGestureModifier = if (readOnly) {
+                Modifier
+            } else {
+                Modifier
+                    .pointerInput(week.periods.size) {
+                        detectTapGestures(onTap = { offset ->
+                            val colW = size.width / 7f
+                            val (day, period) = cellAt(offset, colW, rowHeightPx, week.periods.size)
+                            onCellTap(day, period)
+                        })
+                    }
+                    .pointerInput(week.periods.size) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { offset ->
+                                val colW = size.width / 7f
+                                val (day, period) = cellAt(offset, colW, rowHeightPx, week.periods.size)
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                selection = CellSelection(day, period, period)
+                            },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val sel = selection ?: return@detectDragGesturesAfterLongPress
+                                val period = (change.position.y / rowHeightPx).toInt()
+                                    .coerceIn(0, week.periods.size - 1) + 1
+                                selection = sel.copy(current = period)
+                            },
+                            onDragEnd = {
+                                val sel = selection ?: return@detectDragGesturesAfterLongPress
+                                onSelectionEnd(
+                                    sel.day,
+                                    minOf(sel.anchor, sel.current),
+                                    maxOf(sel.anchor, sel.current),
+                                )
+                                selection = null
+                            },
+                            onDragCancel = {
+                                selection = null
+                            },
+                        )
+                    }
+            }
+
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
-                    .height(gridHeight),
+                    .height(gridHeight)
+                    .then(gridGestureModifier),
             ) {
                 val columnWidth = maxWidth / 7f
                 val primaryColor = MaterialTheme.colorScheme.primary
@@ -165,6 +227,31 @@ fun ScheduleWeekGrid(
                     for (row in 0..week.periods.size) {
                         val y = row * rowHeightPx
                         drawLine(lineColor, Offset(0f, y), Offset(size.width, y), strokeWidth = stroke)
+                    }
+                    selection?.let { sel ->
+                        val start = minOf(sel.anchor, sel.current)
+                        val end = maxOf(sel.anchor, sel.current)
+                        val left = (sel.day - 1) * columnWidthPx
+                        val top = (start - 1) * rowHeightPx
+                        val rect = Rect(
+                            left,
+                            top,
+                            left + columnWidthPx,
+                            top + (end - start + 1) * rowHeightPx,
+                        )
+                        drawRoundRect(
+                            color = primaryColor.copy(alpha = 0.18f),
+                            topLeft = rect.topLeft,
+                            size = rect.size,
+                            cornerRadius = CornerRadius(10.dp.toPx()),
+                        )
+                        drawRoundRect(
+                            color = primaryColor,
+                            topLeft = rect.topLeft,
+                            size = rect.size,
+                            cornerRadius = CornerRadius(10.dp.toPx()),
+                            style = Stroke(width = 1.5.dp.toPx()),
+                        )
                     }
                 }
 
@@ -200,6 +287,19 @@ private fun rowHeightFor(periodCount: Int): Dp = when {
 }
 
 private fun Float.toDp(): Dp = Dp(this)
+
+private data class CellSelection(val day: Int, val anchor: Int, val current: Int)
+
+private fun cellAt(
+    offset: Offset,
+    columnWidthPx: Float,
+    rowHeightPx: Float,
+    periodCount: Int,
+): Pair<Int, Int> {
+    val day = (offset.x / columnWidthPx).toInt().coerceIn(0, 6) + 1
+    val period = (offset.y / rowHeightPx).toInt().coerceIn(0, periodCount - 1) + 1
+    return day to period
+}
 
 @Composable
 private fun ScheduleBlockView(

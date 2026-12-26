@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.yifang.timetable.MainActivity
 import com.yifang.timetable.R
 import com.yifang.timetable.data.model.Course
+import com.yifang.timetable.data.model.HomeworkNote
 import com.yifang.timetable.data.model.ReminderTask
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -59,6 +60,28 @@ class ReminderNotificationBuilder @Inject constructor(
         val text = "作业提醒：${task.title}$courseSuffix，记得按时完成"
         return postNotification(
             notificationId = NOTIFICATION_HOMEWORK_BASE + (task.id % NOTIFICATION_ID_RANGE).toInt(),
+            channelId = CHANNEL_HOMEWORK,
+            text = text,
+        )
+    }
+
+    fun showHomeworkNoteReminder(note: HomeworkNote): Boolean {
+        val summary = note.content
+            ?.trim()
+            ?.replace(Regex("\\s+"), " ")
+            ?.take(40)
+            .orEmpty()
+        val hasImages = note.imageList().isNotEmpty()
+        val text = when {
+            summary.isNotBlank() && hasImages ->
+                "作业提醒：《${note.courseName}》$summary（有作业照片，记得查看）"
+            summary.isNotBlank() ->
+                "作业提醒：《${note.courseName}》$summary"
+            else ->
+                "作业提醒：《${note.courseName}》有作业照片，记得查看"
+        }
+        return postNotification(
+            notificationId = NOTIFICATION_NOTE_BASE + (note.id % NOTIFICATION_ID_RANGE).toInt(),
             channelId = CHANNEL_HOMEWORK,
             text = text,
         )
@@ -128,6 +151,7 @@ class ReminderNotificationBuilder @Inject constructor(
         const val APP_DISPLAY_NAME = "一方课表"
         private const val NOTIFICATION_HOMEWORK_BASE = 100_000
         private const val NOTIFICATION_COURSE_BASE = 200_000
+        private const val NOTIFICATION_NOTE_BASE = 400_000
         private const val NOTIFICATION_TEST_ID = 300_001
         private const val NOTIFICATION_TEST_ALARM_ID = 300_002
         private const val NOTIFICATION_ID_RANGE = 100_000L

@@ -12,8 +12,9 @@ import androidx.room.RoomDatabase
         TimeSlotEntity::class,
         ReminderTaskEntity::class,
         CourseReminderEntity::class,
+        HomeworkNoteEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun reminderTaskDao(): ReminderTaskDao
 
     abstract fun courseReminderDao(): CourseReminderDao
+
+    abstract fun homeworkNoteDao(): HomeworkNoteDao
 
     companion object {
         const val NAME = "yifang_timetable.db"

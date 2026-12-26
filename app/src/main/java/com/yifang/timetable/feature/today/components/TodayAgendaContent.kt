@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import com.yifang.timetable.feature.today.model.TodayUiState
 import com.yifang.timetable.ui.theme.EventNeutralBorder
 import com.yifang.timetable.ui.theme.EventNeutralContainer
 import com.yifang.timetable.ui.theme.EventNeutralContent
+import com.yifang.timetable.ui.components.PillTonalButton
 
 @Composable
 fun TodayEmptyCard(state: TodayUiState) {
@@ -65,6 +67,7 @@ fun TodayEmptyCard(state: TodayUiState) {
 fun TodayCourseCard(
     item: TodayCourseItem,
     onClick: () -> Unit,
+    noteClick: (() -> Unit)? = null,
 ) {
     val detail = item.detail
     val isCustom = detail.isCustom
@@ -137,6 +140,11 @@ fun TodayCourseCard(
                     )
                     if (isCustom) {
                         EventTag()
+                    } else if (noteClick != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StatusTag(item.status)
+                            NoteEntryTag(onClick = noteClick)
+                        }
                     } else {
                         StatusTag(item.status)
                     }
@@ -167,6 +175,20 @@ fun TodayCourseCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun NoteEntryTag(onClick: () -> Unit) {
+    PillTonalButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 3.dp),
+    ) {
+        Text(
+            text = "记一笔",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
