@@ -2,6 +2,14 @@
 
 本项目遵循「每版本一个独立提交 + 语义化版本号」的记录方式。日期为本地日期（Asia/Shanghai）。
 
+## [v1.5.1] - 2026-12-27
+
+应用图标焕新：蓝色渐变圆角底 + 白色课表卡片 + 绿色完成勾，仅替换启动图标资源并升级版本号 `1.5.1` / `versionCode 7`，业务代码与数据库不变。
+
+- 新增自适应图标背景（`ic_launcher_background.xml` 蓝色渐变）与前景（`ic_launcher_foreground.xml` 课表卡片、2×2 格子、完成勾）。
+- 替换 mdpi / hdpi / xhdpi / xxhdpi / xxxhdpi 下 `ic_launcher.webp` 与 `ic_launcher_round.webp`。
+- 新增 `tools/generate_app_icon.py`，可重新生成多密度图标与 512 / 1024 预览图。
+
 ## [v1.5.0] - 2026-12-25
 
 P14 课表 · 网格点按 / 拖选直接添加：底部四 Tab 顺序语义不变；无数据库变更、无备份模型变更；编辑器弹窗、编辑仓库、归档页、提醒调度、权限、数据供给、今日页零改动。
